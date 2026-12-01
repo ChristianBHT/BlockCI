@@ -26,7 +26,8 @@ cci_null_dist <- function(formula, data, method = "PLS", nperm = 160,
                           p = 0.5, ncomp = "auto", scale = TRUE, max_ncomp = NULL,
                           cv_segments = 5, method_args = list(), k_perm = 5,
                           progress = FALSE, reduce = c("none", "pca", "pls"),
-                          reduce_ncomp = "auto", crossfit = FALSE) {
+                          reduce_ncomp = "auto", crossfit = FALSE,
+                          degree = 3, interactions = TRUE) {
   .check_crossfit(crossfit, p)
   statistic <- if (crossfit) .cci_crossfit else cci_test_gen
   reduce <- match.arg(reduce)
@@ -38,14 +39,15 @@ cci_null_dist <- function(formula, data, method = "PLS", nperm = 160,
   T0 <- numeric(nperm)
   Vm <- if (is.null(cc$V)) NULL else do.call(cbind, cc$V)   # all of V together
   resample <- .make_resampler(cc$X, Vm, resampling, k_perm)
-  for (r in seq_len(nperm)) {
+  .warn_expansion_once(for (r in seq_len(nperm)) {
     dat$X <- resample()
     T0[r] <- statistic(cc$formula, dat, method = learner, p = p, ncomp = ncomp,
                        scale = scale, max_ncomp = max_ncomp, cv_segments = cv_segments,
                        method_args = method_args, reduce = reduce,
-                       reduce_ncomp = reduce_ncomp)[["T"]]
+                       reduce_ncomp = reduce_ncomp, degree = degree,
+                       interactions = interactions)[["T"]]
     if (progress) setTxtProgressBar(pb, r)
-  }
-  if (progress) close(pb)
+    if (progress && r == nperm) close(pb)
+  })
   T0
 }

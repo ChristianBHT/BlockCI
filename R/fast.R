@@ -57,7 +57,9 @@ Block.CCI.fast <- function(formula, data, method = "SOPLS",
                            max_ncomp = NULL, cv_segments = 5, method_args = list(),
                            correction = c("none", "nadeau-bengio"),
                            k_perm = 5, seed = NA, progress = TRUE,
-                           reduce = c("none", "pca", "pls"), reduce_ncomp = "auto") {
+                           reduce = c("none", "pca", "pls"), reduce_ncomp = "auto",
+                           degree = 3, interactions = TRUE) {
+  .check_expansion(degree, interactions)
   resampling <- match.arg(resampling)
   reduce <- match.arg(reduce)
   correction <- match.arg(correction)
@@ -73,13 +75,14 @@ Block.CCI.fast <- function(formula, data, method = "SOPLS",
     cci_test_gen(cc$formula, dat, method = learner, p = p, ncomp = ncomp, scale = scale,
                  max_ncomp = max_ncomp, cv_segments = cv_segments,
                  method_args = method_args, split = split, losses = TRUE, yh0 = yh0,
-                 reduce = reduce, reduce_ncomp = reduce_ncomp)
+                 reduce = reduce, reduce_ncomp = reduce_ncomp,
+                 degree = degree, interactions = interactions)
 
   if (progress) {
     pb <- txtProgressBar(0, nsplit, style = 3)
     on.exit(close(pb), add = TRUE)
   }
-  per_split <- lapply(seq_len(nsplit), function(k) {
+  per_split <- .warn_expansion_once(lapply(seq_len(nsplit), function(k) {
     split <- sample.int(n, n_tr)
     obs <- gen(cc$data, split)                 # M0 (Y ~ V) and M1 (Y ~ V + X)
     rots <- lapply(seq_len(nrot), function(i) {
@@ -93,7 +96,7 @@ Block.CCI.fast <- function(formula, data, method = "SOPLS",
          T_obs = obs$stats[["T"]],
          T_null = mean(vapply(rots, function(r) r$stats[["T"]], 0)),
          a = obs$stats[["a"]], b = obs$stats[["b"]])
-  })
+  }))
   delta <- vapply(per_split, `[[`, 0, "delta")
   s2 <- stats::var(delta)
   se <- sqrt((1 / nsplit + if (correction == "nadeau-bengio") n_te / n_tr else 0) * s2)

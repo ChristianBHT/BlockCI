@@ -34,7 +34,8 @@
 #   resid_linear    residual tests (RV with PLS and RF, weighted GCM); linear design
 #   resid_nonlinear residual tests; nonlinear design (RV with PLS: Gaussian noise only)
 #   highdim         high-dimensional Z, linear and nonlinear
-#   resampling      CCI with permutation and conditional permutation (type I error)
+# All CCI cells use rotation. The old comparison with permutation and conditional
+# permutation is not repeated: its results already favoured rotation.
 # The weighted GCM is not affected by the code changes since the old runs; it is cheap
 # and is rerun so that all tests share the same datasets.
 
@@ -67,11 +68,7 @@ rerun_cells <- function() {
     grid("highdim", c("RES_PLS", "RES_PLS_pca", "CCI_PLS", "CCI_PLS_pca"), "highdim_linear",
          "gaussian", effect = c(0, 0.2, 0.5)),
     grid("highdim", c("RES_RF_pls", "RES_RF_pca", "RES_RF_pca_wgcm", "CCI_RF_pca", "CCI_RF_pls"),
-         "highdim", "gaussian"),
-    grid("resampling", c("CCI_PLS_perm", "CCI_PLS_cond", "CCI_RF_perm", "CCI_RF_cond"), "linear",
-         c("gaussian", "hetero", "outlier", "skewed"), n = c(500, 1000), effect = 0),
-    grid("resampling", c("CCI_PLS_perm", "CCI_PLS_cond", "CCI_RF_perm", "CCI_RF_cond"), "nonlinear",
-         c("hetero", "outlier", "skewed"), n = c(500, 1000), effect = 0))
+         "highdim", "gaussian"))
   # within a part: small n first and type I error before power, so that complete
   # tables for the smaller sample sizes are ready early
   cells <- cells[order(match(cells$part, unique(cells$part)), cells$n, cells$effect), ]
@@ -252,3 +249,4 @@ if (any(grepl("^--file=.*rerun_main_study[.]R$", commandArgs()))) local({
               threads = if (is.null(threads)) NULL else as.integer(threads))
   }
 })
+

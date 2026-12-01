@@ -40,6 +40,12 @@
 #' so that a nonlinear learner works on a low-dimensional input; see [cci_test_gen()].
 #' The resampling of X still adjusts for the full V.
 #'
+#' **Expansion of V (linear methods).** For `"PLS"`, `"SOPLS"` and `"ROSA"` the
+#' regressions also get the powers (to degree 3) and the pairwise interactions of the
+#' conditioning columns by default (`degree`, `interactions`; see [cci_test_gen()]).
+#' The resampling of X still uses the original V, so rotation keeps only the linear
+#' relation between X and V.
+#'
 #' All tuning (components, ...) uses the training rows only, identically for the
 #' observed and the resampled X. See [cci_test_gen()] for the details of each
 #' method and its options.
@@ -77,6 +83,8 @@
 #'   single split: 0.08 and 0.045). Other learners and settings have not been tested.
 #' @param seed optional random seed
 #' @return object of class `c("BlockCCI", "htest")`: a list with `statistic` (T),
+#'   the expansion of V that was used in `degree` and `interactions` (1 and `FALSE`
+#'   if none),
 #'   `p.value`, `M0`, `M1`, `p.empirical`, `p.parametric`, `null.distribution`,
 #'   `method`, `resampling`, `complexity` (of M0 and M1, see [cci_test_gen()]) and
 #'   the settings used, including `npval` and `crossfit` (with `crossfit = TRUE`,
@@ -108,7 +116,8 @@ Block.CCI.test <- function(formula, data, method = "PLS",
                            pvalue = c("empirical", "parametric"),
                            k_perm = 5, seed = NA, progress = TRUE,
                            reduce = c("none", "pca", "pls"), reduce_ncomp = "auto",
-                           npval = 1, crossfit = FALSE) {
+                           npval = 1, crossfit = FALSE, degree = 3, interactions = TRUE) {
+  .check_expansion(degree, interactions)
   .check_crossfit(crossfit, p)
   resampling <- match.arg(resampling)
   reduce <- match.arg(reduce)
@@ -126,17 +135,21 @@ Block.CCI.test <- function(formula, data, method = "PLS",
   observed <- function() {   # the statistic on the observed X, new random split
     statistic(formula, data, method = learner, p = p, ncomp = ncomp, scale = scale,
               max_ncomp = max_ncomp, cv_segments = cv_segments,
-              method_args = method_args, reduce = reduce, reduce_ncomp = reduce_ncomp)
+              method_args = method_args, reduce = reduce, reduce_ncomp = reduce_ncomp,
+              degree = degree, interactions = interactions)
   }
+  .warn_expansion_once({
   first <- observed()
   T0 <- cci_null_dist(formula, data, method = learner, nperm = nperm, resampling = resampling,
                       p = p, ncomp = ncomp, scale = scale, max_ncomp = max_ncomp,
                       cv_segments = cv_segments, method_args = method_args,
                       k_perm = k_perm, progress = progress,
-                      reduce = reduce, reduce_ncomp = reduce_ncomp, crossfit = crossfit)
+                      reduce = reduce, reduce_ncomp = reduce_ncomp, crossfit = crossfit,
+                      degree = degree, interactions = interactions)
   # the other observed splits are drawn after the null draws, so that for a given
   # seed the first split and the null draws do not depend on npval
   obs <- do.call(rbind, c(list(first), lapply(seq_len(npval - 1), function(i) observed())))
+  })
   T_obs <- unname(obs[, "T"])
   # RMSEP is a loss: small T = evidence against H0 (left tail). One p-value per
   # observed split, all against the same null draws, then averaged
@@ -146,6 +159,8 @@ Block.CCI.test <- function(formula, data, method = "PLS",
   p_par <- mean(p_par_splits)
   avg <- colMeans(obs)
   pval <- if (pvalue == "parametric") p_par else p_emp
+  expansion <- .applied_expansion(formula, data, .is_linear_cci(learner), reduce,
+                                  degree, interactions)
   structure(list(statistic = c(T = avg[["T"]]), p.value = pval, M0 = avg[["M0"]], M1 = avg[["M1"]],
                  pvalue = pvalue, p.empirical = p_emp, p.parametric = p_par,
                  null.distribution = T0, method = method_name, resampling = resampling,
@@ -153,6 +168,7 @@ Block.CCI.test <- function(formula, data, method = "PLS",
                  complexity = c(M0 = avg[["a"]], M1 = avg[["b"]]), p = p,
                  npval = npval, T.splits = T_obs, p.empirical.splits = p_emp_splits,
                  p.parametric.splits = p_par_splits, crossfit = crossfit,
+                 degree = expansion$degree, interactions = expansion$interactions,
                  formula = formula, tail = "left"),
             class = c("BlockCCI", "htest"))
 }
@@ -165,6 +181,8 @@ print.BlockCCI <- function(x, ...) {
   red <- if (!is.null(x$reduce) && x$reduce != "none") paste("| V reduced by", toupper(x$reduce)) else ""
   cat("Block CCI test | method:", x$method, "| resampling:", x$resampling, "| R =", x$nperm, red, "\n")
   cat("Formula:", paste(deparse(x$formula), collapse = ""), "\n")
+  added <- if (!is.null(x$degree)) .expansion_label(x)
+  if (!is.null(added)) cat("V expanded with", added, "\n")
   unit <- switch(x$method,
                  SOPLS = "V components, added X components",
                  PLS   = "components of Y ~ V, Y ~ V + X",

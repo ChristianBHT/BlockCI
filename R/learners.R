@@ -279,6 +279,10 @@
   KNN   = .learner_knn
 )
 
+# The learners that get the expanded conditioning blocks (see expand.R)
+.is_linear_cci <- function(learner)
+  any(vapply(list(.learner_pls, .learner_sopls, .learner_rosa), identical, TRUE, learner))
+
 # Look up a learner: `method` is a name in `registry` (case-insensitive) or a
 # learner function with the interface of that registry.
 .get_learner <- function(method, registry = .cci_methods) {

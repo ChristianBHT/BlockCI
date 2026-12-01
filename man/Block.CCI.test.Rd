@@ -24,7 +24,9 @@ Block.CCI.test(
   reduce = c("none", "pca", "pls"),
   reduce_ncomp = "auto",
   npval = 1,
-  crossfit = FALSE
+  crossfit = FALSE,
+  degree = 3,
+  interactions = TRUE
 )
 
 \method{print}{BlockCCI}(x, ...)
@@ -129,12 +131,29 @@ in the first run. \strong{Warning:} with a random forest (200 trees, n = 500) it
 true nulls too often (0.13 with nonlinear relations, 0.10 with skewed noise;
 single split: 0.08 and 0.045). Other learners and settings have not been tested.}
 
+\item{degree, interactions}{expansion of the conditioning blocks for the linear
+learners \code{"PLS"}, \code{"SOPLS"} and \code{"ROSA"} (ignored by all other methods). Every V
+block gets the powers 2, ..., \code{degree} of its columns (default 3) and, with
+\code{interactions = TRUE} (default), the pairwise products of its columns with each
+other and with the columns of the earlier V blocks (no products of three columns
+and none such as z1^2 * z2). Powers and products are made from columns
+standardised with the training rows. A 0/1 column gets no powers. X is not
+expanded, and the resampling of X uses the original V. With \code{reduce}, the scores
+are expanded. \strong{High-dimensional V:} the number of columns grows quickly (about
+\code{p^2 / 2} with p columns). A warning is given (once per call) when the expanded
+blocks have at least as many columns as there are rows to fit on. If they would
+have more than 1000 columns, the interactions are left out, and if that is not
+enough the powers too, also with a warning.
+\verb{degree = 1, interactions = FALSE} uses V as it is.}
+
 \item{x}{a \code{BlockCCI} object}
 
 \item{...}{unused}
 }
 \value{
 object of class \code{c("BlockCCI", "htest")}: a list with \code{statistic} (T),
+the expansion of V that was used in \code{degree} and \code{interactions} (1 and \code{FALSE}
+if none),
 \code{p.value}, \code{M0}, \code{M1}, \code{p.empirical}, \code{p.parametric}, \code{null.distribution},
 \code{method}, \code{resampling}, \code{complexity} (of M0 and M1, see \code{\link[=cci_test_gen]{cci_test_gen()}}) and
 the settings used, including \code{npval} and \code{crossfit} (with \code{crossfit = TRUE},
@@ -189,6 +208,12 @@ With many conditioning variables, \code{reduce = "pca"} or \code{"pls"} replaces
 by a few scores before the regression (fitted on the training rows of every split),
 so that a nonlinear learner works on a low-dimensional input; see \code{\link[=cci_test_gen]{cci_test_gen()}}.
 The resampling of X still adjusts for the full V.
+
+\strong{Expansion of V (linear methods).} For \code{"PLS"}, \code{"SOPLS"} and \code{"ROSA"} the
+regressions also get the powers (to degree 3) and the pairwise interactions of the
+conditioning columns by default (\code{degree}, \code{interactions}; see \code{\link[=cci_test_gen]{cci_test_gen()}}).
+The resampling of X still uses the original V, so rotation keeps only the linear
+relation between X and V.
 
 All tuning (components, ...) uses the training rows only, identically for the
 observed and the resampled X. See \code{\link[=cci_test_gen]{cci_test_gen()}} for the details of each

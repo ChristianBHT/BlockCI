@@ -23,7 +23,9 @@ Block.resid.test(
   seed = NA,
   reduce = c("none", "pca", "pls"),
   reduce_ncomp = "auto",
-  pvalue = c("empirical", "parametric")
+  pvalue = c("empirical", "parametric"),
+  degree = 1,
+  interactions = FALSE
 )
 }
 \arguments{
@@ -92,9 +94,19 @@ keeps the components above the Marchenko-Pastur noise edge (see
 \item{pvalue}{which p-value is reported as \code{p.value}: \code{"empirical"} (default) or
 \code{"parametric"} (see Details; not available for \code{stat = "wgcm"}). Both are stored
 in the result.}
+
+\item{degree, interactions}{expansion of Z for \code{"PLS"} and \code{"ROSA"} (ignored by the
+other methods), \strong{off by default} (\code{degree = 1}, \code{interactions = FALSE}; see the
+warning in Details). \code{degree} adds the powers 2, ..., \code{degree} of the columns of
+every Z block and \code{interactions = TRUE} the pairwise products with each other and
+with the columns of the earlier blocks, built as in \code{\link[=cci_test_gen]{cci_test_gen()}} but
+standardised with all rows. With \code{reduce = "pca"} the scores are expanded. A
+warning is given when the expanded Z has at least as many columns as there are
+rows, or when terms are left out because of the limit of 1000 columns.}
 }
 \value{
-an object of class \code{c("BlockResid", "htest")} with the statistic, the
+an object of class \code{c("BlockResid", "htest")} with the expansion of Z that
+was used in \code{degree} and \code{interactions} (1 and \code{FALSE} if none), the statistic, the
 p-value in \code{p.value} (chosen with \code{pvalue}), both p-values in \code{p.empirical} and
 \code{p.parametric} (for \code{"wgcm"}: \code{p.empirical} is the p-value from the Gaussian
 draws and \code{p.parametric} is \code{NA}), the regression \code{regression}, the complexity of the X and the Y
@@ -139,6 +151,19 @@ predictions unless \code{method_args = list(oob = FALSE)}.
 \code{R/resid_learners.R}. New methods can be made available by name by adding them
 to \code{.resid_methods} in that file.
 }
+
+\strong{Expansion of Z (optional, off by default).} For \code{"PLS"} and \code{"ROSA"} the
+regressions can also get the powers and the pairwise interactions of the
+conditioning columns, e.g. \verb{degree = 3, interactions = TRUE} (see the arguments
+\code{degree} and \code{interactions}). The conditional permutation and the wGCM weights use
+Z without them. The tree and neighbour learners, and their linear PLS step, are not
+affected. \strong{Warning:} in simulations with linear Gaussian data (8 Z columns,
+degree 3 with interactions, level 0.05) the expansion made the test reject far too
+many true nulls: with \code{"PLS"} and the RV coefficient 0.36 at n = 200 and 0.31 at
+n = 500 (without: 0.05 and 0.04), with \code{"ROSA"} 0.24 at n = 200 (without: 0.05).
+With \code{"wgcm"} and \code{"PLS"} the rates were lower but still too high (0.14 and 0.10).
+The cause is not established. This is why it is off by default here, unlike in
+\code{\link[=Block.CCI.test]{Block.CCI.test()}}.
 
 \strong{Dimension reduction (\code{reduce}).} With many conditioning variables a tree
 learner may not find the few directions of Z that matter. \code{reduce = "pca"}

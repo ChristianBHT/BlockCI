@@ -245,6 +245,52 @@ type. With nonlinear relations only the CCI test with a random forest comes clos
 the nominal level; it degrades slowly as n grows, while the residual tests break down.
 High-dimensional nonlinear conditioning remains an open problem.
 
+## Expansion of Z (powers and interactions)
+
+For the linear methods, every Z block can get the powers of its columns to degree 3
+and the pairwise products of its columns with each other and with the columns of the
+earlier Z blocks. This is **on by default in the CCI tests** (`"PLS"`, `"SOPLS"`,
+`"ROSA"`) and **off by default in the residual test** (`"PLS"`, `"ROSA"`), where it made
+the test reject too many true nulls (see below). Only the regression sees these columns:
+rotation, conditional permutation and the wGCM weights use the original Z. The other
+methods are unchanged.
+
+```r
+Block.CCI.test(Y ~ X | Z1 + Z2, data)                                    # expanded
+Block.CCI.test(Y ~ X | Z1 + Z2, data, degree = 1, interactions = FALSE)  # Z as it is
+Block.resid.test(Y ~ X | Z1 + Z2, data)                                  # Z as it is
+Block.resid.test(Y ~ X | Z1 + Z2, data, degree = 3, interactions = TRUE) # see the warning
+```
+
+The number of columns grows quickly (8 columns become 52). The tests give a warning when
+the expanded Z has at least as many columns as there are rows to fit on. Above 1000
+columns the interactions, and if needed the powers, are left out, also with a warning.
+
+**Warning: read before using the expansion.** First simulations (1 December 2026;
+8 Z columns; CCI with R = 99, residual test with B = 199 and 5 folds; n in the column
+heads):
+
+| Gaussian noise, rejection at 0.05, 100 data sets | linear 200 | linear 500 | nonlinear 200 | nonlinear 500 |
+|---|---|---|---|---|
+| CCI PLS, no true effect: off / on | 0.05 / 0.02 | 0.02 / 0.02 | 0.17 / 0.055 | 0.64 / 0.13 |
+| CCI PLS, effect 0.1: off / on | 0.08 / 0.065 | 0.27 / 0.075 | 0.22 / 0.095 | 0.815 / 0.19 |
+| Residual PLS (RV), no true effect: off / on | 0.05 / 0.36 | 0.04 / 0.31 | 0.66 / 0.67 | 0.96 / 0.785 |
+| Residual PLS (RV), effect 0.1: off / on | 0.29 / 0.63 | 0.775 / 0.815 | 0.875 / 0.825 | 0.995 / 0.955 |
+
+- **Residual test with RV:** with the expansion it rejects far too many true nulls on
+  linear data (0.31-0.36). wGCM was better but still too high (0.10-0.14). This is why
+  the expansion is off by default in the residual test. With the expansion, its high
+  rejection rates under an effect therefore do not show power.
+- **CCI with PLS:** far fewer false rejections on nonlinear data, but much less power on
+  linear data at this small effect (0.27 to 0.075 at n = 500).
+- **ROSA and SO-PLS** (n = 200 only, off / on, no true effect): CCI with ROSA 0.09 /
+  0.03 (linear) and 0.10 / 0.04 (nonlinear); CCI with SO-PLS 0.10 / 0.04 and 0.13 /
+  0.11. Their power at effect 0.1 is close to the level with and without the expansion,
+  so power could not be compared. SO-PLS uses one component per Z block by default,
+  which limits what it can gain from the new columns.
+- **Residual test with ROSA** fails like PLS on linear data: 0.05 without, 0.24 with.
+- The simulation results elsewhere in this file were made **without** the expansion.
+
 ## Block CCI test: details
 
 `Block.CCI.test(Y ~ X | V, data, method = "PLS")` is a block version of the

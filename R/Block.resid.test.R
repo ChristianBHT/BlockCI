@@ -31,6 +31,19 @@
 #'   `R/resid_learners.R`. New methods can be made available by name by adding them
 #'   to `.resid_methods` in that file.
 #'
+#' **Expansion of Z (optional, off by default).** For `"PLS"` and `"ROSA"` the
+#' regressions can also get the powers and the pairwise interactions of the
+#' conditioning columns, e.g. `degree = 3, interactions = TRUE` (see the arguments
+#' `degree` and `interactions`). The conditional permutation and the wGCM weights use
+#' Z without them. The tree and neighbour learners, and their linear PLS step, are not
+#' affected. **Warning:** in simulations with linear Gaussian data (8 Z columns,
+#' degree 3 with interactions, level 0.05) the expansion made the test reject far too
+#' many true nulls: with `"PLS"` and the RV coefficient 0.36 at n = 200 and 0.31 at
+#' n = 500 (without: 0.05 and 0.04), with `"ROSA"` 0.24 at n = 200 (without: 0.05).
+#' With `"wgcm"` and `"PLS"` the rates were lower but still too high (0.14 and 0.10).
+#' The cause is not established. This is why it is off by default here, unlike in
+#' [Block.CCI.test()].
+#'
 #' **Dimension reduction (`reduce`).** With many conditioning variables a tree
 #' learner may not find the few directions of Z that matter. `reduce = "pca"`
 #' replaces the Z blocks by their principal component scores (one block; fitted on
@@ -124,7 +137,16 @@
 #' @param pvalue which p-value is reported as `p.value`: `"empirical"` (default) or
 #'   `"parametric"` (see Details; not available for `stat = "wgcm"`). Both are stored
 #'   in the result.
-#' @return an object of class `c("BlockResid", "htest")` with the statistic, the
+#' @param degree,interactions expansion of Z for `"PLS"` and `"ROSA"` (ignored by the
+#'   other methods), **off by default** (`degree = 1`, `interactions = FALSE`; see the
+#'   warning in Details). `degree` adds the powers 2, ..., `degree` of the columns of
+#'   every Z block and `interactions = TRUE` the pairwise products with each other and
+#'   with the columns of the earlier blocks, built as in [cci_test_gen()] but
+#'   standardised with all rows. With `reduce = "pca"` the scores are expanded. A
+#'   warning is given when the expanded Z has at least as many columns as there are
+#'   rows, or when terms are left out because of the limit of 1000 columns.
+#' @return an object of class `c("BlockResid", "htest")` with the expansion of Z that
+#'   was used in `degree` and `interactions` (1 and `FALSE` if none), the statistic, the
 #'   p-value in `p.value` (chosen with `pvalue`), both p-values in `p.empirical` and
 #'   `p.parametric` (for `"wgcm"`: `p.empirical` is the p-value from the Gaussian
 #'   draws and `p.parametric` is `NA`), the regression `regression`, the complexity of the X and the Y
@@ -161,7 +183,9 @@ Block.resid.test <- function(formula, data, method = "PLS",
                              ncomp = "auto", max_ncomp = 10, scale = TRUE,
                              linear_first = TRUE, k0 = 7, method_args = list(), seed = NA,
                              reduce = c("none", "pca", "pls"), reduce_ncomp = "auto",
-                             pvalue = c("empirical", "parametric")) {
+                             pvalue = c("empirical", "parametric"),
+                             degree = 1, interactions = FALSE) {
+  .check_expansion(degree, interactions)
   stat  <- match.arg(stat)
   pvalue <- match.arg(pvalue)
   if (stat == "wgcm" && pvalue == "parametric")
@@ -191,8 +215,15 @@ Block.resid.test <- function(formula, data, method = "PLS",
                linear_first = linear_first, reduce = reduce, reduce_ncomp = reduce_ncomp,
                args = method_args)
 
-  rx <- learner(cc$X, cc$V, folds, opts)
-  ry <- learner(cc$Y, cc$V, folds, opts)
+  # powers and interactions of Z for the regression of the linear learners only; the
+  # permutation test below uses Z without them
+  linear <- identical(learner, .resid_pls) || identical(learner, .resid_rosa)
+  expansion <- if (linear) .expansion_plan(sum(vapply(cc$V, ncol, 1L)), degree, interactions)
+               else list(degree = 1, interactions = FALSE)
+  Zreg <- if (linear) .expand_blocks(cc$V, seq_len(n), degree, interactions) else cc$V
+
+  rx <- learner(cc$X, Zreg, folds, opts)
+  ry <- learner(cc$Y, Zreg, folds, opts)
   Z <- do.call(cbind, cc$V)
   res <- .resid_perm_test(rx$res, ry$res, Z, stat, perm, B, k_perm, k0 = k0)
   calib <- if (stat == "wgcm") "Gaussian approximation" else paste(perm, "permutation")
@@ -202,7 +233,10 @@ Block.resid.test <- function(formula, data, method = "PLS",
   reg_label <- if (two_step) paste0("PLS + ", method_name) else method_name
   if (reduce == "pca") reg_label <- paste0(reg_label, " on ", n_reduced, " PCA scores of Z")
   if (reduce == "pls") reg_label <- paste0(reg_label, " on PLS scores of Z")
+  added <- .expansion_label(expansion)
+  if (!is.null(added)) reg_label <- paste0(reg_label, " with ", added, " of Z")
   structure(list(
+    degree = expansion$degree, interactions = expansion$interactions,
     statistic   = stats::setNames(res$obs, toupper(stat)),
     p.value     = if (pvalue == "parametric") res$p_par else res$p,
     pvalue      = pvalue,

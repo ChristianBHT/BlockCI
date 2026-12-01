@@ -90,6 +90,20 @@
 #'   Marchenko-Pastur noise edge `(1 + sqrt(p/n))^2` (at most 20; if none does, the
 #'   components explaining 90 % of the variance); for `"pls"` the number is chosen by
 #'   cross-validation on the training rows (at most 10).
+#' @param degree,interactions expansion of the conditioning blocks for the linear
+#'   learners `"PLS"`, `"SOPLS"` and `"ROSA"` (ignored by all other methods). Every V
+#'   block gets the powers 2, ..., `degree` of its columns (default 3) and, with
+#'   `interactions = TRUE` (default), the pairwise products of its columns with each
+#'   other and with the columns of the earlier V blocks (no products of three columns
+#'   and none such as z1^2 * z2). Powers and products are made from columns
+#'   standardised with the training rows. A 0/1 column gets no powers. X is not
+#'   expanded, and the resampling of X uses the original V. With `reduce`, the scores
+#'   are expanded. **High-dimensional V:** the number of columns grows quickly (about
+#'   `p^2 / 2` with p columns). A warning is given (once per call) when the expanded
+#'   blocks have at least as many columns as there are rows to fit on. If they would
+#'   have more than 1000 columns, the interactions are left out, and if that is not
+#'   enough the powers too, also with a warning.
+#'   `degree = 1, interactions = FALSE` uses V as it is.
 #' @param losses if `TRUE`, return per-test-row squared errors as well
 #' @param yh0 (advanced) test-row predictions of M0 (Y ~ V) from an earlier call
 #'   with the same `data` (apart from X), `split` and settings, as returned with
@@ -107,7 +121,9 @@
 cci_test_gen <- function(formula, data, method = "PLS", p = 0.5, ncomp = "auto",
                          scale = TRUE, max_ncomp = NULL, cv_segments = 5,
                          method_args = list(), split = NULL, losses = FALSE,
-                         yh0 = NULL, reduce = c("none", "pca", "pls"), reduce_ncomp = "auto") {
+                         yh0 = NULL, reduce = c("none", "pca", "pls"), reduce_ncomp = "auto",
+                         degree = 3, interactions = TRUE) {
+  .check_expansion(degree, interactions)
   learner <- .get_learner(method)
   reduce <- match.arg(reduce)
   cc <- .canonical(formula, data)
@@ -124,6 +140,8 @@ cci_test_gen <- function(formula, data, method = "PLS", p = 0.5, ncomp = "auto",
 
   # optional dimension reduction of V (fitted on the training rows)
   V <- .reduce_blocks(V, Ys, train, reduce, reduce_ncomp)
+  # powers and interactions of V for the linear learners
+  if (.is_linear_cci(learner)) V <- .expand_blocks(V, train, degree, interactions)
 
   opts <- list(ncomp = ncomp, scale = scale, max_ncomp = max_ncomp,
                cv_segments = cv_segments, args = method_args, fit_m0 = is.null(yh0))
