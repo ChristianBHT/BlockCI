@@ -68,6 +68,7 @@ set.seed(as.integer(Sys.time()))
 dat <- sim_1(1000)                # linear Gaussian, 6 columns per block, H0 true given Z1, Z2
 
 Block.CCI.test(Y ~ X | Z1 + Z2, data = dat, nperm = nperm)       # H0 true
+
 Block.resid.test(Y ~ X | Z1 + Z2, data = dat, B = B)
 
 Block.CCI.test(Y ~ X | Z2, data = dat, nperm = nperm)            # Z1 left out: H0 false

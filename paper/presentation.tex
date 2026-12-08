@@ -1,0 +1,197 @@
+\documentclass[10pt,aspectratio=169]{beamer}
+\usetheme{default}
+\usecolortheme{dove}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+\setbeamertemplate{itemize items}[circle]
+\setbeamerfont{frametitle}{series=\bfseries}
+
+\usepackage{amsmath,amssymb,booktabs}
+
+\newcommand{\ci}{\perp\!\!\!\perp}
+\newcommand{\fn}[1]{\texttt{#1}}
+
+\title{Conditional independence tests between blocks of data}
+\subtitle{Current state of the project}
+\author{C.\,B.\,H. Thorjussen \and K.\,H. Liland}
+\date{\today}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Conditional independence between blocks}
+  Three blocks measured on the same $n$ objects:
+  \[
+    Y\in\mathbb{R}^{n\times q},\qquad X\in\mathbb{R}^{n\times p},\qquad
+    Z\in\mathbb{R}^{n\times m}
+  \]
+  with rows $(y,x,z)$, one per object.
+
+  \medskip
+  \begin{block}{Definition}
+    $Y\ci X\mid Z$ if the \textbf{whole rows} $y$ and $x$ are independent given $z$:
+    \[
+      p(y,x\mid z)=p(y\mid z)\,p(x\mid z),
+      \qquad\text{equivalently}\qquad p(y\mid x,z)=p(y\mid z).
+    \]
+  \end{block}
+  \medskip
+  In words: once $Z$ is known, $X$ tells us nothing more about the \emph{joint}
+  distribution of the columns of $Y$.
+
+  \medskip
+  $Z$ may consist of several blocks, $Z=(Z_1,\dots,Z_k)$.
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Necessary, but not sufficient}
+  $Y\ci X\mid Z$ implies each of the following. None of them implies $Y\ci X\mid Z$.
+  \medskip
+
+  \renewcommand{\arraystretch}{1.5}
+  \begin{tabular}{@{}p{0.45\textwidth}p{0.49\textwidth}@{}}
+    \toprule
+    Necessary condition & Dependence it misses \\
+    \midrule
+    \textbf{Column by column:}\newline $y_j\ci X\mid Z$ for every column $j$ &
+      In the joint distribution of columns: $X$ changes the correlation between
+      $y_1$ and $y_2$ \\
+    \textbf{Conditional mean} (prediction):\newline $E[y\mid x,z]=E[y\mid z]$ &
+      In other moments: $X$ changes the variance of $Y$ \\
+    \textbf{No linear association} of residuals:\newline
+      $E[e f^\top\mid z]=0$, where\newline $e=x-E[x\mid z]$, \ $f=y-E[y\mid z]$ &
+      Nonlinear or higher-moment: the variances of $e$ and $f$ move together
+      for given $z$ \\
+    \bottomrule
+  \end{tabular}
+  \medskip
+
+  {\small \emph{Independence} of the residuals given $z$ is equivalent to $Y\ci X\mid Z$.
+  Independence without conditioning on $z$ is not implied by it: if the noise scales of
+  $X$ and $Y$ both depend on $Z$, the residuals are dependent although $H_0$ is true.}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{No free lunch}
+  \begin{block}{Hardness of conditional independence testing (Shah and Peters, 2020)}
+    For continuous $Z$, a test with level $\alpha$ for \emph{every} distribution with
+    $Y\ci X\mid Z$ has power at most $\alpha$ against every alternative.
+  \end{block}
+  \medskip
+  In addition, there are infinitely many ways to add a minuscule effect from any part of
+  $X$ to any part of $Y$. No test can pick up all of them from $n$ objects.
+
+  \medskip
+  So a useful test needs assumptions on how $Z$ acts on $X$ and $Y$, and a choice of
+  which dependence to look for.
+
+  \bigskip
+  \textbf{For practical purposes it is still worth building tests}, and saying what they
+  look for:
+  \begin{itemize}
+  \item \textbf{CCI:} an improvement in the prediction of $Y$ that the learner can find.
+  \item \textbf{RES with RV:} linear association between the residual blocks.
+  \item \textbf{RES with weighted GCM:} also linear association that changes with $Z$.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Two ways of testing it: $H_0:\ Y\ci X\mid Z$}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Prediction-based (block CCI)}\par
+      {\small computational conditional independence testing}
+      \medskip
+
+      \emph{Does $X$ improve the prediction of $Y$ beyond what $Z$ gives?}
+      \[
+        Y\sim Z \quad\text{against}\quad Y\sim Z+X
+      \]
+      \begin{itemize}
+      \item Compare out-of-sample RMSEP.
+      \item Calibrate against resampled copies $X^*$ that keep the relation to $Z$
+        but have none to $Y$ given $Z$.
+      \item Learners: PLS, SO-PLS, ROSA, random forest, XGBoost, kNN.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{Residual-based (RES)}\par
+      {\small remove $Z$, then test for association}
+      \medskip
+
+      \emph{Is anything shared by $X$ and $Y$ once $Z$ is removed from both?}
+      \[
+        E = X-\hat g_X(Z), \qquad F = Y-\hat g_Y(Z)
+      \]
+      \begin{itemize}
+      \item Test the association between the residual blocks $E$ and $F$.
+      \item Calibrate by permutation (RV) or a Gaussian approximation (weighted GCM).
+      \item Learners: PLS, ROSA, and PLS followed by random forest, XGBoost or kNN.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}[fragile]{The CCI algorithm}
+  \begin{enumerate}
+  \item \textbf{Split} the rows at random into a training and a test half.
+  \item \textbf{Fit} on the training rows, with components chosen by inner CV:
+    \[
+      M_0:\ Y\sim Z \qquad\qquad M_1:\ Y\sim Z+X
+    \]
+  \item \textbf{Statistic} on the test rows ($Y$ scaled with the training rows):
+    \[
+      T=\mathrm{RMSEP}(M_1)-\mathrm{RMSEP}(M_0),\qquad
+      T<0:\ X \text{ helps}
+    \]
+  \item \textbf{Null distribution.} For $r=1,\dots,R$: replace $X$ by a rotated copy
+    $X^*$, draw a new split, repeat steps 2--3 to get $T^*_r$.
+    \[
+      X^*=\hat X + A^*DV^\top,\qquad X-\hat X = UDV^\top
+    \]
+    {\small $\hat X$: least-squares fit of $X$ on $(1,Z)$; $A^*$: random orthonormal
+    columns orthogonal to $(1,Z)$. Keeps $\hat X$ and the residual cross-products
+    exactly.}
+  \item \textbf{p-value} (left tail):
+    $\displaystyle p=\frac{\#\{T^*_r\le T\}+1}{R+1}$
+  \end{enumerate}
+\begin{semiverbatim}\small
+Block.CCI.test(Y ~ X | Z1 + Z2, data, method = "PLS", resampling = "rotation")
+\end{semiverbatim}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}[fragile]{The RES algorithm}
+  \begin{enumerate}
+  \item \textbf{Folds.} Split the rows into $K=10$ folds, shared by the two regressions.
+  \item \textbf{Cross-fitted residuals.} Each row is predicted by a model that did not
+    use it:
+    \[
+      e_i = x_i-\hat g_X^{(-k(i))}(z_i), \qquad f_i = y_i-\hat g_Y^{(-k(i))}(z_i)
+    \]
+    {\small PLS and ROSA: components chosen by CV over the same folds, separately for
+    $X$ and $Y$. Nonlinear learners: PLS first, then the learner on the PLS residuals.}
+  \item \textbf{Statistic} on the column-centred residual blocks $E$ and $F$:
+    \[
+      \mathrm{RV}(E,F)=
+      \frac{\mathrm{tr}(EE^\top FF^\top)}
+           {\sqrt{\mathrm{tr}\{(EE^\top)^2\}\,\mathrm{tr}\{(FF^\top)^2\}}}
+    \]
+  \item \textbf{Null distribution.} $B=999$ times: permute the rows of $F$ between
+    objects with similar $Z$ (5 nearest neighbours), recompute RV.
+  \item \textbf{p-value} (right tail):
+    $\displaystyle p=\frac{\#\{\mathrm{RV}^*_b\ge \mathrm{RV}\}+1}{B+1}$
+  \end{enumerate}
+  {\small Alternative statistic: weighted GCM (largest studentised weighted
+  residual covariance, Gaussian approximation instead of permutation).}
+\begin{semiverbatim}\small
+Block.resid.test(Y ~ X | Z1 + Z2, data, method = "PLS", stat = "rv")
+\end{semiverbatim}
+\end{frame}
+
+\end{document}

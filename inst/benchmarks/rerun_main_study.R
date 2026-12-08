@@ -17,20 +17,37 @@
 #               Rscript inst/benchmarks/rerun_main_study.R cci_linear       # run a part
 #               Rscript inst/benchmarks/rerun_main_study.R all              # everything
 #               Rscript inst/benchmarks/rerun_main_study.R resid_linear threads=1
+#               Rscript inst/benchmarks/rerun_main_study.R cci_sopls noise=poisson,hetero
 #
 #   R console or RStudio job script:
 #               source("inst/benchmarks/rerun_main_study.R")
 #               rerun_plan()
 #               run_rerun("cci_linear")
 #
+# BATCHES (to run the study in pieces of about 3.5 hours): the cells except cci_sopls
+# (finished 1 December 2026) are split into batches, and every batch into slots, one per
+# R process (6 by default; one thread per forest). The split is fixed: it does not depend
+# on which cells are done, so batch numbers keep their meaning.
+#
+#   Terminal:   Rscript inst/benchmarks/rerun_main_study.R plan             # the batches
+#               powershell -File inst/benchmarks/run_batch.ps1 -Batch 1     # run batch 1
+#               Rscript inst/benchmarks/rerun_main_study.R batch=1 slot=2   # one slot only
+#   R:          batch_plan(); run_rerun(batch = 1, slot = 2)
+#
+# The smaller plan chosen on 3 December 2026 (CCI with RF and the residual tests; see
+# batch_plan()) is selected with set=rf_resid, e.g.
+#               Rscript inst/benchmarks/rerun_main_study.R plan set=rf_resid
+#               powershell -File inst/benchmarks/run_batch.ps1 -Batch 1 -Set rf_resid
+#
 # To run parts at the same time, start one R process per part and give each threads=1
 # (the forests otherwise use all cores in every process). Do not start the same part
-# twice. Keep the computer from sleeping during long runs.
+# twice, unless the processes are given different noise types (noise=...). Keep the
+# computer from sleeping during long runs.
 #
 # Parts, in order of priority:
 #   cci_linear      CCI with PLS, ROSA, RF; linear design
 #   cci_nonlinear   CCI with RF; nonlinear design
-#   cci_sopls       CCI with SO-PLS; linear design, four noise types (as before)
+#   cci_sopls       CCI with SO-PLS; linear design
 #   resid_linear    residual tests (RV with PLS and RF, weighted GCM); linear design
 #   resid_nonlinear residual tests; nonlinear design (RV with PLS: Gaussian noise only)
 #   highdim         high-dimensional Z, linear and nonlinear
@@ -61,7 +78,7 @@ rerun_cells <- function() {
   cells <- rbind(
     grid("cci_linear", c("CCI_PLS", "CCI_ROSA", "CCI_RF"), "linear", noise),
     grid("cci_nonlinear", "CCI_RF", "nonlinear", noise),
-    grid("cci_sopls", "CCI_SOPLS", "linear", noise[1:4]),
+    grid("cci_sopls", "CCI_SOPLS", "linear", noise),
     grid("resid_linear", c("RES_PLS", "RES_RF", "RES_RF_wgcm"), "linear", noise),
     grid("resid_nonlinear", c("RES_RF", "RES_RF_wgcm"), "nonlinear", noise),
     grid("resid_nonlinear", "RES_PLS", "nonlinear", "gaussian"),
@@ -97,6 +114,75 @@ cell_done <- function(file, n_tests) {
   if (length(bad)) stop("unknown part: ", paste(bad, collapse = ", "),
                         "; available: all, ", paste(known, collapse = ", "))
   parts
+}
+
+# ---- batches ------------------------------------------------------------------------------
+
+# Expected hours per cell: median time per test of the OLD runs (rough: older code, training
+# fraction 0.75) times 100 tests, plus a margin for the RF tests (one thread per forest, several
+# processes at the same time: about 1.3 times slower at n = 500) and for other tests (1.1).
+cell_hours <- function(cells) {
+  old <- old_seconds()
+  key <- function(d) paste(d$design, d$method, d$n)
+  sec <- old$median_sec[match(key(cells), key(old))]
+  sec * 100 / 3600 * ifelse(grepl("RF", cells$method), 1.3, 1.1)
+}
+
+# The batches: the cells except cci_sopls in the order of rerun_cells(), cut so that a batch
+# needs at most `hours` hours with `slots` processes; within a batch the cells go to the
+# slots by longest first (every slot gets about the same). Columns added: est_hours, batch,
+# slot. Does not depend on which cells are done.
+# set: "all" = every cell except cci_sopls. "rf_resid" (chosen 3 December 2026) = CCI with
+# RF in cci_linear and cci_nonlinear plus all residual tests in resid_linear and
+# resid_nonlinear, without the cells of batch 1 of "all" (run 2 December). PLS and ROSA
+# reproduced the earlier runs in batch 1, so their remaining cells are left out.
+batch_plan <- function(slots = 6, hours = 3.5, set = "all") {
+  set <- match.arg(set, c("all", "rf_resid"))
+  cells <- rerun_cells()
+  cells <- cells[cells$part != "cci_sopls", ]
+  if (set == "rf_resid") {
+    first <- batch_plan(slots = 6, hours = 3.5, set = "all")
+    first <- first[first$batch == 1, ]
+    key <- function(d) paste(d$part, d$noise, d$method, d$n, d$effect)
+    keep <- (cells$part %in% c("cci_linear", "cci_nonlinear") & cells$method == "CCI_RF") |
+      cells$part %in% c("resid_linear", "resid_nonlinear")
+    cells <- cells[keep & !key(cells) %in% key(first), ]
+  }
+  cells$est_hours <- cell_hours(cells)
+  if (anyNA(cells$est_hours)) stop("no old timing for some cells")
+  cells$batch <- NA_integer_; cells$slot <- NA_integer_
+  b <- 1L; load <- 0
+  for (i in seq_len(nrow(cells))) {
+    if (load + cells$est_hours[i] > slots * hours && load > 0) { b <- b + 1L; load <- 0 }
+    cells$batch[i] <- b; load <- load + cells$est_hours[i]
+  }
+  for (b in unique(cells$batch)) {
+    idx <- which(cells$batch == b)
+    idx <- idx[order(-cells$est_hours[idx])]
+    slot_load <- numeric(slots)
+    for (i in idx) {
+      k <- which.min(slot_load); cells$slot[i] <- k
+      slot_load[k] <- slot_load[k] + cells$est_hours[i]
+    }
+  }
+  rownames(cells) <- NULL
+  cells
+}
+
+# One line per batch: content, process hours, expected hours with the slots, cells done.
+batch_summary <- function(slots = 6, hours = 3.5, root = rerun_root, n_tests = 100, set = "all") {
+  cells <- batch_plan(slots, hours, set)
+  cells$done <- vapply(seq_len(nrow(cells)),
+                       function(i) cell_done(cell_file(cells[i, ], root), n_tests), TRUE)
+  out <- do.call(rbind, lapply(split(cells, cells$batch), function(s) {
+    wall <- max(tapply(s$est_hours, s$slot, sum))
+    data.frame(batch = s$batch[1], cells = nrow(s), done = sum(s$done),
+               process_hours = round(sum(s$est_hours), 1), wall_hours = round(wall, 1),
+               content = paste0(paste(unique(s$part), collapse = "+"), ", n = ",
+                                paste(sort(unique(s$n)), collapse = "/")))
+  }))
+  rownames(out) <- NULL
+  out
 }
 
 # ---- plan: what is left, with a rough time estimate --------------------------------------
@@ -165,13 +251,26 @@ code_version <- function() {
 }
 
 # parts: names of parts, or "all". n_tests: datasets per cell. threads: threads per
-# forest (NULL = all cores). root: result folder.
-run_rerun <- function(parts, n_tests = 100, threads = NULL, root = rerun_root) {
+# forest (NULL = all cores). root: result folder. noise: only these noise types
+# (NULL = all). batch, slot: run the cells of that batch (and slot) of batch_plan(slots)
+# instead of parts (threads is then 1 unless given); set: which batch plan (see batch_plan()).
+run_rerun <- function(parts = "all", n_tests = 100, threads = NULL, root = rerun_root, noise = NULL,
+                      batch = NULL, slot = NULL, slots = 6, set = "all") {
   parts <- .parts(parts)
   check_installed()
   cells <- rerun_cells()
-  cells <- cells[cells$part %in% parts, ]
+  bad <- setdiff(noise, cells$noise)
+  if (length(bad)) stop("unknown noise type: ", paste(bad, collapse = ", "))
+  cells <- cells[cells$part %in% parts & (is.null(noise) | cells$noise %in% noise), ]
   cells <- cells[order(match(cells$part, parts)), ]           # parts in the order asked for
+  if (!is.null(batch)) {
+    plan <- batch_plan(slots, set = set)
+    if (!batch %in% plan$batch) stop("no batch ", batch, "; batches: 1 to ", max(plan$batch))
+    if (!is.null(slot) && !slot %in% seq_len(slots)) stop("slot must be from 1 to ", slots)
+    cells <- plan[plan$batch == batch & (is.null(slot) | plan$slot == slot), ]
+    if (is.null(threads)) threads <- 1L
+    parts <- unique(cells$part)
+  }
   version <- code_version()
   cat(sprintf("%d cells in %s; code %s; results in %s\n", nrow(cells),
               paste(parts, collapse = ", "), version, root))
@@ -236,16 +335,24 @@ if (any(grepl("^--file=.*rerun_main_study[.]R$", commandArgs()))) local({
     a <- grep(paste0("^", name, "="), args[opt], value = TRUE)
     if (length(a)) sub("^[^=]*=", "", a[1]) else default
   }
-  unknown <- setdiff(sub("=.*", "", args[opt]), c("threads", "n_tests", "root"))
+  unknown <- setdiff(sub("=.*", "", args[opt]), c("threads", "n_tests", "root", "noise", "batch", "slot", "slots", "set"))
   if (length(unknown)) stop("unknown option: ", paste(unknown, collapse = ", "))
   n_tests <- as.integer(value("n_tests", 100))
   root <- value("root", rerun_root)
   threads <- value("threads", NULL)
-  if (!any(!opt)) {
+  noise <- value("noise", NULL)
+  num <- function(x) if (is.null(x)) NULL else as.integer(x)
+  if (identical(args[!opt], "plan")) {
+    print(batch_summary(num(value("slots", 6)), root = root, n_tests = n_tests,
+                        set = value("set", "all")), row.names = FALSE)
+  } else if (!any(!opt) && is.null(value("batch", NULL))) {
     rerun_plan(n_tests, root)
-    cat("Give one or more parts, or 'all', to run.\n")
+    cat("Give one or more parts, or 'all', to run; or batch=<k>. 'plan' lists the batches.\n")
   } else {
-    run_rerun(args[!opt], n_tests = n_tests, root = root,
+    run_rerun(if (any(!opt)) args[!opt] else "all", n_tests = n_tests, root = root,
+              batch = num(value("batch", NULL)), slot = num(value("slot", NULL)),
+              slots = num(value("slots", 6)), set = value("set", "all"),
+              noise = if (is.null(noise)) NULL else strsplit(noise, ",")[[1]],
               threads = if (is.null(threads)) NULL else as.integer(threads))
   }
 })

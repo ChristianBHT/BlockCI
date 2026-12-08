@@ -1,0 +1,350 @@
+\documentclass[10pt,aspectratio=169]{beamer}
+\usetheme{default}
+\usecolortheme{dove}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+\setbeamertemplate{itemize items}[circle]
+\setbeamerfont{frametitle}{series=\bfseries}
+
+\usepackage[T1]{fontenc}
+\usepackage[norsk,shorthands=off]{babel}  % keeps " literal in the R code
+\usepackage{amsmath,amssymb,booktabs}
+
+\newcommand{\ci}{\perp\!\!\!\perp}
+
+\title{Tester for betinget uavhengighet mellom datablokker}
+\subtitle{Status for prosjektet}
+\author{C.\,B.\,H. Thorjussen \and K.\,H. Liland}
+\date{\today}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Betinget uavhengighet mellom blokker}
+  Tre blokker målt på de samme $n$ objektene:
+  \[
+    Y\in\mathbb{R}^{n\times q},\qquad X\in\mathbb{R}^{n\times p},\qquad
+    Z\in\mathbb{R}^{n\times m}
+  \]
+  med rader $(y,x,z)$, én per objekt.
+
+  \medskip
+  \begin{block}{Definisjon}
+    $Y\ci X\mid Z$ dersom \textbf{hele radene} $y$ og $x$ er uavhengige gitt $z$:
+    \[
+      p(y,x\mid z)=p(y\mid z)\,p(x\mid z),
+      \qquad\text{ekvivalent}\qquad p(y\mid x,z)=p(y\mid z).
+    \]
+  \end{block}
+  \medskip
+  Med ord: når $Z$ er kjent, forteller ikke $X$ oss noe mer om \emph{simultanfordelingen}
+  til kolonnene i $Y$.
+
+  \medskip
+  $Z$ kan bestå av flere blokker, $Z=(Z_1,\dots,Z_k)$.
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Nødvendig, men ikke tilstrekkelig}
+  $Y\ci X\mid Z$ medfører hver av betingelsene under. Ingen av dem medfører $Y\ci X\mid Z$.
+  \medskip
+
+  \renewcommand{\arraystretch}{1.5}
+  \begin{tabular}{@{}p{0.45\textwidth}p{0.49\textwidth}@{}}
+    \toprule
+    Nødvendig betingelse & Avhengighet den ikke fanger opp \\
+    \midrule
+    \textbf{Kolonne for kolonne:}\newline $y_j\ci X\mid Z$ for hver kolonne $j$ &
+      I simultanfordelingen til kolonnene: $X$ endrer korrelasjonen mellom
+      $y_1$ og $y_2$ \\
+    \textbf{Betinget forventning} (prediksjon):\newline $E[y\mid x,z]=E[y\mid z]$ &
+      I andre momenter: $X$ endrer variansen til $Y$ \\
+    \textbf{Ingen lineær sammenheng} mellom residualene:\newline
+      $E[e f^\top\mid z]=0$, der\newline $e=x-E[x\mid z]$, \ $f=y-E[y\mid z]$ &
+      Ikke-lineær eller i høyere momenter: variansene til $e$ og $f$ følger hverandre
+      for gitt $z$ \\
+    \bottomrule
+  \end{tabular}
+  \medskip
+
+  {\small \emph{Uavhengighet} mellom residualene gitt $z$ er ekvivalent med $Y\ci X\mid Z$.
+  Uavhengighet uten å betinge på $z$ følger ikke av det: hvis støynivået i både $X$ og $Y$
+  avhenger av $Z$, er residualene avhengige selv om $H_0$ er sann.}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Ingen gratis lunsj}
+  \begin{block}{Testing av betinget uavhengighet er vanskelig (Shah og Peters, 2020)}
+    For kontinuerlig $Z$ vil en test med nivå $\alpha$ for \emph{alle} fordelinger med
+    $Y\ci X\mid Z$ ha styrke høyst $\alpha$ mot ethvert alternativ.
+  \end{block}
+  \medskip
+  I tillegg finnes det uendelig mange måter å legge inn en forsvinnende liten effekt fra en
+  hvilken som helst del av $X$ til en hvilken som helst del av $Y$. Ingen test kan fange opp
+  alle med $n$ objekter.
+
+  \medskip
+  En nyttig test må derfor gjøre antakelser om hvordan $Z$ virker på $X$ og $Y$, og velge
+  hvilken avhengighet den skal lete etter.
+
+  \bigskip
+  \textbf{I praksis er det likevel verdt å lage tester}, og å si hva de leter etter:
+  \begin{itemize}
+  \item \textbf{CCI:} en forbedring i prediksjonen av $Y$ som læringsmetoden klarer å finne.
+  \item \textbf{RES med RV:} lineær sammenheng mellom residualblokkene.
+  \item \textbf{RES med vektet GCM:} også lineær sammenheng som varierer med $Z$.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{To måter å teste det på: $H_0:\ Y\ci X\mid Z$}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Prediksjonsbasert (blokk-CCI)}\par
+      {\small \emph{computational conditional independence}}
+      \medskip
+
+      \emph{Forbedrer $X$ prediksjonen av $Y$ utover det $Z$ gir?}
+      \[
+        Y\sim Z \quad\text{mot}\quad Y\sim Z+X
+      \]
+      \begin{itemize}
+      \item Sammenlign RMSEP på data utenfor treningssettet.
+      \item Kalibrer mot nye trekninger $X^*$ som beholder sammenhengen med $Z$, men
+        ikke har noen med $Y$ gitt $Z$.
+      \item Metoder: PLS, SO-PLS, ROSA, random forest, XGBoost, kNN.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{Residualbasert (RES)}\par
+      {\small fjern $Z$, og test deretter sammenhengen}
+      \medskip
+
+      \emph{Har $X$ og $Y$ noe felles når $Z$ er fjernet fra begge?}
+      \[
+        E = X-\hat g_X(Z), \qquad F = Y-\hat g_Y(Z)
+      \]
+      \begin{itemize}
+      \item Test sammenhengen mellom residualblokkene $E$ og $F$.
+      \item Kalibrer med permutasjon (RV) eller en gaussisk tilnærming (vektet GCM).
+      \item Metoder: PLS, ROSA, og PLS fulgt av random forest, XGBoost eller kNN.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}[fragile]{CCI-algoritmen}
+  \begin{enumerate}
+  \item \textbf{Del} radene tilfeldig i en treningshalvdel og en testhalvdel.
+  \item \textbf{Tilpass} på treningsradene, med antall komponenter valgt ved indre
+    kryssvalidering:
+    \[
+      M_0:\ Y\sim Z \qquad\qquad M_1:\ Y\sim Z+X
+    \]
+  \item \textbf{Testobservator} på testradene ($Y$ skalert ut fra treningsradene):
+    \[
+      T=\mathrm{RMSEP}(M_1)-\mathrm{RMSEP}(M_0),\qquad
+      T<0:\ X \text{ hjelper}
+    \]
+  \item \textbf{Nullfordeling.} For $r=1,\dots,R$: bytt ut $X$ med en rotert kopi $X^*$,
+    trekk en ny deling, og gjenta steg 2--3 for å få $T^*_r$.
+    \[
+      X^*=\hat X + A^*DV^\top,\qquad X-\hat X = UDV^\top
+    \]
+    {\small $\hat X$: minste kvadraters tilpasning av $X$ på $(1,Z)$; $A^*$: tilfeldige
+    ortonormale kolonner ortogonale på $(1,Z)$. Bevarer $\hat X$ og residualenes
+    kryssprodukter eksakt.}
+  \item \textbf{p-verdi} (venstre hale):
+    $\displaystyle p=\frac{\#\{T^*_r\le T\}+1}{R+1}$
+  \end{enumerate}
+\begin{semiverbatim}\small
+Block.CCI.test(Y ~ X | Z1 + Z2, data, method = "PLS", resampling = "rotation")
+\end{semiverbatim}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Hvordan lage $X^*$: rotasjon eller permutasjon}
+  $X^*$ skal ha samme sammenheng med $Z$ som $X$, men ingen sammenheng med $Y$ gitt $Z$.
+  \medskip
+
+  \small
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Rotasjon} (Langsrud, 2005)
+      \[
+        X=\hat X+E,\qquad X^*=\hat X+E^*
+      \]
+      $\hat X$ er den lineære tilpasningen på $Z$. Residualene $E$ erstattes av en
+      tilfeldig rotasjon $E^*$ i objektrommet, ortogonalt på $(1,Z)$.
+      \begin{itemize}
+      \item Bevarer $\hat X$ og $E^\top E$ eksakt, og dermed kovariansen mellom
+        kolonnene i $X$.
+      \item Eksakt når $X$ gitt $Z$ følger en lineær, multivariat normal modell.
+      \item Fanger bare lineær sammenheng med $Z$.
+      \item Fordelingsformen til $E$ (skjevhet, tunge haler) går tapt. Ikke-lineære
+        metoder kan utnytte forskjellen.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{Permutasjon}
+      \[
+        x_i^*=x_{\pi(i)}
+      \]
+      Hele rader i $X$ flyttes mellom objekter, så sammenhengen mellom kolonnene i $X$
+      følger med.
+      \begin{itemize}
+      \item \textbf{Global:} $\pi$ er tilfeldig blant alle objekter. Bryter også
+        sammenhengen med $Z$, og er derfor bare riktig når $X$ og $Z$ er uavhengige.
+      \item \textbf{Betinget:} $i$ får $x$ fra en av de nærmeste naboene i $Z$
+        (Runge, 2018). Rader kan bli brukt mer enn én gang.
+      \item Ingen antakelse om lineæritet eller normalitet.
+      \item Bare tilnærmet: naboer har ikke identisk $Z$, og det blir verre når $Z$
+        har mange kolonner.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Rotasjon og permutasjon av $X$}
+  \centering
+  \includegraphics[width=0.94\textwidth]{fig_rotasjon.pdf}
+
+  \raggedright\medskip
+  \begin{itemize}
+  \item \textbf{Rotert:} samme regresjonslinje på $Z$ som originalen, men nye avvik
+    (mer symmetriske enn de skjeve originale).
+  \item \textbf{Permutert (globalt):} de samme $X$-verdiene på nye objekter, så
+    sammenhengen med $Z$ forsvinner.
+  \end{itemize}
+  {\small Eksempel med én kolonne i $X$ og $n=30$.}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% Numbers: sim_1(n = 500, p = 4) after set.seed(1), nperm = 99, seed = 1
+\begin{frame}[fragile]{CCI med ulike metoder: et eksempel}
+\begin{semiverbatim}\small
+data <- sim_1(n = 500, p = 4)   # X og Y avhenger av Z1 og Z2
+Block.CCI.test(Y ~ X | Z1 + Z2, data, method = "PLS")  # H0 sann
+Block.CCI.test(Y ~ X | Z1,      data, method = "PLS")  # H0 usann: Z2 mangler
+\end{semiverbatim}
+  \centering\small
+  \begin{tabular}{@{}llrrrrrr@{}}
+    \toprule
+    & & \multicolumn{3}{c}{$H_0$ sann} & \multicolumn{3}{c}{$H_0$ usann} \\
+    \cmidrule(lr){3-5}\cmidrule(l){6-8}
+    \texttt{method} & Modellen bruker blokkene slik & $M_0$ & $M_1$ & $p$ & $M_0$ & $M_1$ & $p$ \\
+    \midrule
+    \texttt{"PLS"}   & slått sammen til én matrise       & 0,33 & 0,34 & 0,37 & 0,63 & 0,46 & 0,01 \\
+    \texttt{"SOPLS"} & sekvensielt og ortogonalisert      & 0,80 & 0,46 & 0,03 & 0,83 & 0,47 & 0,01 \\
+    \texttt{"ROSA"}  & hver komponent fra den beste blokken & 0,33 & 0,33 & 0,02 & 0,63 & 0,46 & 0,01 \\
+    \texttt{"RF"}    & slått sammen, 500 trær             & 0,70 & 0,69 & 0,68 & 0,73 & 0,69 & 0,01 \\
+    \bottomrule
+  \end{tabular}
+
+  \raggedright\medskip
+  {\footnotesize $M_0$ og $M_1$ er RMSEP; $R=99$. Dette er \textbf{ett} datasett: over 100 datasett
+  med $H_0$ sann var forkastningsandelen 0,03 (PLS), 0,04 (ROSA) og 0,09 (SO-PLS); RF er
+  ikke kjørt. SO-PLS bruker her én komponent per $Z$-blokk, så $M_0$ utnytter ikke $Z$
+  fullt ut, og $X$ hjelper selv når $H_0$ er sann.}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Noen simuleringsresultater for CCI}
+  Lineært design: $Y$, $X$, $Z_1$ og $Z_2$ med fire kolonner hver. Åtte typer støy,
+  100 datasett per kombinasjon, nivå 0,05, effekt 0,5 for styrken.
+
+  \medskip
+  \centering
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    & \multicolumn{2}{c}{Type I-feil: median (største)} & Styrke: median \\
+    \cmidrule(lr){2-3}\cmidrule(l){4-4}
+    Metode & $n=200$ & $n=500$ & $n=200$ \\
+    \midrule
+    PLS    & 0,04 (0,06) & 0,04 (0,08) & 0,99 \\
+    SO-PLS & 0,02 (0,07) & 0,04 (0,05) & 0,45 \\
+    ROSA   & 0,04 (0,07) & 0,06 (0,09) & 0,96 \\
+    RF     & 0,06 (0,09) & 0,08 (0,15) & 0,68 \\
+    \bottomrule
+  \end{tabular}
+
+  \raggedright\medskip
+  \begin{itemize}
+  \item PLS og ROSA holder nivået og har høy styrke.
+  \item SO-PLS holder nivået, men har klart lavere styrke.
+  \item RF forkaster for ofte når $n$ øker. Ved $n=1000$ er median (største) type I-feil
+    0,11 (0,20) i lineært og 0,16 (0,22) i ikke-lineært design.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}[fragile]{RES-algoritmen}
+  \begin{enumerate}
+  \item \textbf{Folder.} Del radene i $K=10$ folder, felles for de to regresjonene.
+  \item \textbf{Kryssvaliderte residualer.} Hver rad predikeres av en modell som ikke har
+    brukt den:
+    \[
+      e_i = x_i-\hat g_X^{(-k(i))}(z_i), \qquad f_i = y_i-\hat g_Y^{(-k(i))}(z_i)
+    \]
+    {\small PLS og ROSA: antall komponenter velges ved kryssvalidering over de samme
+    foldene, hver for seg for $X$ og $Y$. Ikke-lineære metoder: først PLS, så metoden på
+    PLS-residualene.}
+  \item \textbf{Testobservator} på de kolonnesentrerte residualblokkene $E$ og $F$:
+    \[
+      \mathrm{RV}(E,F)=
+      \frac{\mathrm{tr}(EE^\top FF^\top)}
+           {\sqrt{\mathrm{tr}\{(EE^\top)^2\}\,\mathrm{tr}\{(FF^\top)^2\}}}
+    \]
+  \item \textbf{Nullfordeling.} $B=999$ ganger: permuter radene i $F$ mellom objekter med
+    lignende $Z$ (5 nærmeste naboer), og beregn RV på nytt.
+  \item \textbf{p-verdi} (høyre hale):
+    $\displaystyle p=\frac{\#\{\mathrm{RV}^*_b\ge \mathrm{RV}\}+1}{B+1}$
+  \end{enumerate}
+  {\small Alternativ testobservator: vektet GCM (største studentiserte vektede
+  residualkovarians, gaussisk tilnærming i stedet for permutasjon).}
+\begin{semiverbatim}\small
+Block.resid.test(Y ~ X | Z1 + Z2, data, method = "PLS", stat = "rv")
+\end{semiverbatim}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% Numbers: simulation_results/rerun_main/resid_linear and resid_nonlinear
+\begin{frame}{Noen simuleringsresultater for RES}
+  Type I-feil: median (største) over åtte typer støy, 100 datasett per kombinasjon,
+  nivå 0,05.
+
+  \medskip
+  \centering\small
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    Metode & $n=200$ & $n=500$ & $n=1000$ \\
+    \midrule
+    \multicolumn{4}{@{}l}{\emph{Lineært design}} \\
+    PLS, RV            & 0,08 (0,29) & 0,06 (0,15) & 0,07 (0,19) \\
+    PLS + RF, RV       & 0,08 (0,27) & 0,07 (0,18) & 0,06 (0,22) \\
+    PLS + RF, vektet GCM & 0,06 (0,09) & 0,04 (0,06) & 0,03 (0,07) \\
+    \addlinespace
+    \multicolumn{4}{@{}l}{\emph{Ikke-lineært design}} \\
+    PLS, RV (bare gaussisk støy) & 0,71 & 0,99 & 1,00 \\
+    PLS + RF, RV       & 0,65 (0,71) & 0,87 (0,94) & 0,95 (0,97) \\
+    PLS + RF, vektet GCM & 0,16 (0,23) & 0,46 (0,53) & 0,77 (0,82) \\
+    \bottomrule
+  \end{tabular}
+
+  \raggedright\medskip
+  \begin{itemize}
+  \item \textbf{Styrke} ved effekt 0,5 er 1,00 i median for alle metodene.
+  \item \textbf{Lineært:} de største verdiene for RV kommer med heteroskedastisk støy.
+    Vektet GCM holder nivået.
+  \item \textbf{Ikke-lineært:} regresjonen fjerner ikke $Z$ godt nok, så $H_0$ forkastes
+    selv når den er sann. Det blir verre når $n$ øker.
+  \end{itemize}
+\end{frame}
+
+\end{document}

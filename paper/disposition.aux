@@ -2,59 +2,82 @@
 \providecommand\hyper@newdestlabel[2]{}
 \providecommand\HyField@AuxAddToFields[1]{}
 \providecommand\HyField@AuxAddToCoFields[2]{}
-\citation{Naes2011}
-\citation{Romano2019}
+\citation{Naes11}
+\citation{Rom19}
 \@writefile{toc}{\contentsline {section}{\numberline {1}Introduction}{1}{section.1}\protected@file@percent }
-\citation{Pearl}
-\citation{Heckman}
-\citation{}
+\citation{Pearl09}
+\citation{HP22}
 \@writefile{toc}{\contentsline {section}{\numberline {2}Block Graphical Modelling}{2}{section.2}\protected@file@percent }
-\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces A fork, $B_1 \leftarrow B_2 \rightarrow B_3$. $B_1$ and $B_3$ are dependent, but conditionally independent given the common cause: $B_1 \perp B_3 \mid B_2$.}}{3}{figure.1}\protected@file@percent }
-\newlabel{fig:fork}{{1}{3}{A fork, $B_1 \leftarrow B_2 \rightarrow B_3$. $B_1$ and $B_3$ are dependent, but conditionally independent given the common cause: $B_1 \perp B_3 \mid B_2$}{figure.1}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces A DAB showing conditional independence between $B_1$ and $B_3$. $B_1$ and $B_3$ are dependent, but that is because of their common cause: $B_2$.}}{3}{figure.1}\protected@file@percent }
+\newlabel{fig:fork}{{1}{3}{A DAB showing conditional independence between $B_1$ and $B_3$. $B_1$ and $B_3$ are dependent, but that is because of their common cause: $B_2$}{figure.1}{}}
 \@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces A DAG with a non-unique topological order (after Næs et al.\ 2021, Figure 1A). Both A B E F C D and E F A B C D are topological orders.}}{3}{figure.2}\protected@file@percent }
 \newlabel{fig:nonunique-order}{{2}{3}{A DAG with a non-unique topological order (after Næs et al.\ 2021, Figure 1A). Both A B E F C D and E F A B C D are topological orders}{figure.2}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {3}Conditional Independence Tests between Blocks of Data}{3}{section.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.1}Topological order}{3}{subsection.2.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.2}SO-PLS}{3}{subsection.2.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.3}PC-algorithm}{3}{subsection.2.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {3}Conditional Independence Tests between Blocks of Data}{4}{section.3}\protected@file@percent }
 \@writefile{toc}{\contentsline {section}{\numberline {4}Simulation Study of the CI Tests}{5}{section.4}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Type I error of the CCI tests (linear design, $H_0$ true, $\alpha =0.05$, 100 data sets per cell).}}{6}{table.1}\protected@file@percent }
-\newlabel{tab:cci-type1}{{1}{6}{Type I error of the CCI tests (linear design, $H_0$ true, $\alpha =0.05$, 100 data sets per cell)}{table.1}{}}
-\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Power of the CCI tests (linear design, $\beta =0.5$, 100 data sets per cell).}}{6}{table.2}\protected@file@percent }
-\newlabel{tab:cci-power}{{2}{6}{Power of the CCI tests (linear design, $\beta =0.5$, 100 data sets per cell)}{table.2}{}}
-\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces Type I error of the residual tests (linear design, $H_0$ true, $\alpha =0.05$, 100 data sets per cell). RV with conditional permutation; wGCM = weighted GCM.}}{7}{table.3}\protected@file@percent }
-\newlabel{tab:res-type1}{{3}{7}{Type I error of the residual tests (linear design, $H_0$ true, $\alpha =0.05$, 100 data sets per cell). RV with conditional permutation; wGCM = weighted GCM}{table.3}{}}
-\@writefile{lot}{\contentsline {table}{\numberline {4}{\ignorespaces Median run time per test in seconds (linear design; RF uses all cores).}}{7}{table.4}\protected@file@percent }
-\newlabel{tab:time}{{4}{7}{Median run time per test in seconds (linear design; RF uses all cores)}{table.4}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {5}Order of Blocks in SO-PLS}{8}{section.5}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {6}Causal Discovery Between Blocks}{8}{section.6}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {7}Simulation}{9}{section.7}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Summary of the main study over the eight noise types. Type I error: median (largest). Power ($\beta =0.5$): median; it is not a valid measure of power where the type I error is inflated. $^{a}$SO-PLS: Gaussian, $t_3$, Laplace and skewed noise only (three of these for power at $n=1000$).}}{7}{table.1}\protected@file@percent }
+\newlabel{tab:overview}{{1}{7}{Summary of the main study over the eight noise types. Type I error: median (largest). Power ($\beta =0.5$): median; it is not a valid measure of power where the type I error is inflated. $^{a}$SO-PLS: Gaussian, $t_3$, Laplace and skewed noise only (three of these for power at $n=1000$)}{table.1}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Type I error of the CCI tests, linear design ($H_0$ true; 100 data sets per cell; -- not run).}}{7}{table.2}\protected@file@percent }
+\newlabel{tab:cci-type1}{{2}{7}{Type I error of the CCI tests, linear design ($H_0$ true; 100 data sets per cell; -- not run)}{table.2}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces Power of the CCI tests, linear design ($\beta =0.5$; 100 data sets per cell; -- not run).}}{8}{table.3}\protected@file@percent }
+\newlabel{tab:cci-power}{{3}{8}{Power of the CCI tests, linear design ($\beta =0.5$; 100 data sets per cell; -- not run)}{table.3}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {4}{\ignorespaces Type I error of the residual tests, linear design ($H_0$ true; 100 data sets per cell). RV with the earlier group-based conditional permutation; wGCM = weighted GCM.}}{9}{table.4}\protected@file@percent }
+\newlabel{tab:res-type1}{{4}{9}{Type I error of the residual tests, linear design ($H_0$ true; 100 data sets per cell). RV with the earlier group-based conditional permutation; wGCM = weighted GCM}{table.4}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {5}{\ignorespaces Type I error, nonlinear design ($H_0$ true; 100 data sets per cell).}}{10}{table.5}\protected@file@percent }
+\newlabel{tab:nonlin-type1}{{5}{10}{Type I error, nonlinear design ($H_0$ true; 100 data sets per cell)}{table.5}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {6}{\ignorespaces Rejection rate under $\beta =0.5$, nonlinear design. For tests with inflated type I error (Table\nonbreakingspace \ref {tab:nonlin-type1}) this is not a valid measure of power.}}{11}{table.6}\protected@file@percent }
+\newlabel{tab:nonlin-power}{{6}{11}{Rejection rate under $\beta =0.5$, nonlinear design. For tests with inflated type I error (Table~\ref {tab:nonlin-type1}) this is not a valid measure of power}{table.6}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {7}{\ignorespaces High-dimensional conditioning set (200 columns in $Z$, three factors; Gaussian noise; 100 data sets per cell). Columns are $n$; -- not run.}}{11}{table.7}\protected@file@percent }
+\newlabel{tab:highdim}{{7}{11}{High-dimensional conditioning set (200 columns in $Z$, three factors; Gaussian noise; 100 data sets per cell). Columns are $n$; -- not run}{table.7}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {8}{\ignorespaces Type I error of the CCI test by resampling of $X$ (100 data sets per cell). Rot.\ = rotation, perm.\ = permutation, cond.\ = the earlier permutation within $k$-means groups of $Z$. The rotation columns are from the main study, on other data sets (the comparison is not paired). Rotation with PLS was not run on the nonlinear design.}}{12}{table.8}\protected@file@percent }
+\newlabel{tab:resampling}{{8}{12}{Type I error of the CCI test by resampling of $X$ (100 data sets per cell). Rot.\ = rotation, perm.\ = permutation, cond.\ = the earlier permutation within $k$-means groups of $Z$. The rotation columns are from the main study, on other data sets (the comparison is not paired). Rotation with PLS was not run on the nonlinear design}{table.8}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {9}{\ignorespaces Run time per test in seconds, linear design: median over noise types and $\beta $ of the per-cell median times (RF uses all cores). Computer load differed between runs.}}{12}{table.9}\protected@file@percent }
+\newlabel{tab:time}{{9}{12}{Run time per test in seconds, linear design: median over noise types and $\beta $ of the per-cell median times (RF uses all cores). Computer load differed between runs}{table.9}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {10}{\ignorespaces Averaging the p-values of \texttt  {npval} observed splits (CCI, PLS, linear Gaussian design, rotation, $R=99$, training fraction 0.75, rejection if $p<0.05$). The last row is the standard deviation of the p-value for the same data set over 40 random seeds.}}{13}{table.10}\protected@file@percent }
+\newlabel{tab:npval}{{10}{13}{Averaging the p-values of \fn {npval} observed splits (CCI, PLS, linear Gaussian design, rotation, $R=99$, training fraction 0.75, rejection if $p<0.05$). The last row is the standard deviation of the p-value for the same data set over 40 random seeds}{table.10}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {11}{\ignorespaces Rules for the observed statistic, all compared with the same single-split null draws (75\,\% training rows, rotation, $R=99$, rejection if $p<0.05$; RF with 200 trees).}}{13}{table.11}\protected@file@percent }
+\newlabel{tab:crossfit4}{{11}{13}{Rules for the observed statistic, all compared with the same single-split null draws (75\,\% training rows, rotation, $R=99$, rejection if $p<0.05$; RF with 200 trees)}{table.11}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {12}{\ignorespaces Two-fold cross-fitting at $n=500$ (rotation, $R=99$, rejection if $p<0.05$; RF with 200 trees). All rules use the same data sets. Nonl.\ = nonlinear design; skew = linear design with skewed noise.}}{13}{table.12}\protected@file@percent }
+\newlabel{tab:crossfit2}{{12}{13}{Two-fold cross-fitting at $n=500$ (rotation, $R=99$, rejection if $p<0.05$; RF with 200 trees). All rules use the same data sets. Nonl.\ = nonlinear design; skew = linear design with skewed noise}{table.12}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {13}{\ignorespaces Earlier ($k$-means groups of 10) and new (local nearest-neighbour, $k_{\mathrm  {perm}}=5$) conditional permutation on the same data sets (linear design, $H_0$ true, $n=500$, 300 data sets, rejection if $p<0.05$; CCI with PLS, $R=99$, training fraction 0.5; residual test PLS with RV, $B=199$, 5 folds). Power and the nonlinear design were not studied.}}{14}{table.13}\protected@file@percent }
+\newlabel{tab:localperm}{{13}{14}{Earlier ($k$-means groups of 10) and new (local nearest-neighbour, $k_{\mathrm {perm}}=5$) conditional permutation on the same data sets (linear design, $H_0$ true, $n=500$, 300 data sets, rejection if $p<0.05$; CCI with PLS, $R=99$, training fraction 0.5; residual test PLS with RV, $B=199$, 5 folds). Power and the nonlinear design were not studied}{table.13}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {14}{\ignorespaces KNN regression, $k$ chosen by cross-validation ($n=500$, Gaussian noise, 150 data sets per cell, rejection if $p<0.05$; CCI: $R=99$, training fraction 0.5; residual tests: $B=199$, 5 folds). Times were measured while other jobs were running.}}{14}{table.14}\protected@file@percent }
+\newlabel{tab:knn}{{14}{14}{KNN regression, $k$ chosen by cross-validation ($n=500$, Gaussian noise, 150 data sets per cell, rejection if $p<0.05$; CCI: $R=99$, training fraction 0.5; residual tests: $B=199$, 5 folds). Times were measured while other jobs were running}{table.14}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {5}Order of Blocks in SO-PLS}{15}{section.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {6}Causal Discovery Between Blocks}{16}{section.6}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {7}Simulation}{16}{section.7}\protected@file@percent }
 \bibcite{SG91}{1}
 \bibcite{SGS00}{2}
 \bibcite{Pearl09}{3}
-\bibcite{Meek95}{4}
-\bibcite{KB07}{5}
-\bibcite{CM14}{6}
-\bibcite{SP20}{7}
-\bibcite{SHB22}{8}
-\bibcite{WNR}{9}
-\bibcite{NW25}{10}
-\bibcite{Lang05}{11}
-\bibcite{NB03}{12}
-\bibcite{Naes11}{13}
-\@writefile{toc}{\contentsline {section}{\numberline {8}Real Examples}{10}{section.8}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {9}Conclusions}{10}{section.9}\protected@file@percent }
-\bibcite{Naes21}{14}
-\bibcite{Rom19}{15}
-\bibcite{Lil16}{16}
-\bibcite{ATW19}{17}
-\bibcite{CG16}{18}
-\bibcite{RE76}{19}
-\bibcite{SRB07}{20}
-\bibcite{PBM16}{21}
-\bibcite{CCI}{22}
-\bibcite{CCIsw}{23}
-\bibcite{SOPLS}{24}
+\bibcite{HP22}{4}
+\bibcite{Meek95}{5}
+\bibcite{KB07}{6}
+\bibcite{CM14}{7}
+\bibcite{SP20}{8}
+\@writefile{toc}{\contentsline {section}{\numberline {8}Real Examples}{17}{section.8}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {9}Conclusions}{17}{section.9}\protected@file@percent }
+\bibcite{SHB22}{9}
+\bibcite{WNR}{10}
+\bibcite{NW25}{11}
+\bibcite{Lang05}{12}
+\bibcite{NB03}{13}
+\bibcite{Naes11}{14}
+\bibcite{Naes21}{15}
+\bibcite{Rom19}{16}
+\bibcite{Lil16}{17}
+\bibcite{ATW19}{18}
+\bibcite{CG16}{19}
+\bibcite{RE76}{20}
+\bibcite{SRB07}{21}
+\bibcite{PBM16}{22}
+\bibcite{CCI}{23}
+\bibcite{CCIsw}{24}
+\bibcite{SOPLS}{25}
 \newlabel{tocindent-1}{0pt}
 \newlabel{tocindent0}{0pt}
 \newlabel{tocindent1}{0pt}
 \newlabel{tocindent2}{0pt}
 \newlabel{tocindent3}{0pt}
-\gdef \@abspage@last{11}
+\gdef \@abspage@last{18}

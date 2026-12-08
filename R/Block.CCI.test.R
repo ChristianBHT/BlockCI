@@ -40,9 +40,10 @@
 #' so that a nonlinear learner works on a low-dimensional input; see [cci_test_gen()].
 #' The resampling of X still adjusts for the full V.
 #'
-#' **Expansion of V (linear methods).** For `"PLS"`, `"SOPLS"` and `"ROSA"` the
-#' regressions also get the powers (to degree 3) and the pairwise interactions of the
-#' conditioning columns by default (`degree`, `interactions`; see [cci_test_gen()]).
+#' **Expansion of V (linear methods, optional, off by default).** For `"PLS"`,
+#' `"SOPLS"` and `"ROSA"` the regressions can also get the powers and the pairwise
+#' interactions of the conditioning columns, e.g. `degree = 3, interactions = TRUE`.
+#' It can cost much power; see `degree` and `interactions` in [cci_test_gen()].
 #' The resampling of X still uses the original V, so rotation keeps only the linear
 #' relation between X and V.
 #'
@@ -116,7 +117,7 @@ Block.CCI.test <- function(formula, data, method = "PLS",
                            pvalue = c("empirical", "parametric"),
                            k_perm = 5, seed = NA, progress = TRUE,
                            reduce = c("none", "pca", "pls"), reduce_ncomp = "auto",
-                           npval = 1, crossfit = FALSE, degree = 3, interactions = TRUE) {
+                           npval = 1, crossfit = FALSE, degree = 1, interactions = FALSE) {
   .check_expansion(degree, interactions)
   .check_crossfit(crossfit, p)
   resampling <- match.arg(resampling)

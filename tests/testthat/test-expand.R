@@ -51,15 +51,15 @@ test_that("each test gives the high-dimensional warning once per call", {
       k <<- k + 1; invokeRestart("muffleWarning") })
     k
   }
-  expect_equal(count(Block.CCI.test(Y ~ X | Z1 + Z2, d, nperm = 5, progress = FALSE)), 1)
-  expect_equal(count(Block.CCI.test(Y ~ X | Z1 + Z2, d, nperm = 5, progress = FALSE,
-                                    crossfit = TRUE)), 1)
-  expect_equal(count(Block.CCI.fast(Y ~ X | Z1 + Z2, d, method = "PLS", nsplit = 3,
-                                    progress = FALSE)), 1)
-  expect_equal(count(cci_null_dist(Y ~ X | Z1 + Z2, d, nperm = 5)), 1)
-  expect_equal(count(cci_test_gen(Y ~ X | Z1 + Z2, d)), 1)
-  expect_equal(count(Block.CCI.test(Y ~ X | Z1 + Z2, d, nperm = 5, progress = FALSE,
-                                    method = "KNN")), 0)
+  cci <- function(f, ...)
+    count(f(Y ~ X | Z1 + Z2, d, ..., degree = 3, interactions = TRUE))
+  expect_equal(cci(Block.CCI.test, nperm = 5, progress = FALSE), 1)
+  expect_equal(cci(Block.CCI.test, nperm = 5, progress = FALSE, crossfit = TRUE), 1)
+  expect_equal(cci(Block.CCI.fast, method = "PLS", nsplit = 3, progress = FALSE), 1)
+  expect_equal(cci(cci_null_dist, nperm = 5), 1)
+  expect_equal(cci(cci_test_gen), 1)
+  expect_equal(cci(Block.CCI.test, nperm = 5, progress = FALSE, method = "KNN"), 0)
+  expect_equal(count(cci_test_gen(Y ~ X | Z1 + Z2, d)), 0)          # off by default
   small <- sim_1(n = 40, p = 4)                          # resid test fits on all 40 rows
   on <- function(data, ...)
     count(Block.resid.test(Y ~ X | Z1 + Z2, data, B = 19, ..., degree = 3, interactions = TRUE))
@@ -75,21 +75,21 @@ test_that("the linear CCI learners see the expansion and the other learners do n
   Z <- matrix(rnorm(2 * n), n, 2)
   f <- cbind(Z[, 1]^2, Z[, 1] * Z[, 2])
   d <- list(Z = Z, X = matrix(rnorm(2 * n), n, 2), Y = f + 0.3 * matrix(rnorm(2 * n), n, 2))
-  stat <- function(method, ...)
+  stat <- function(method, ...) {
+    set.seed(9)                          # same CV segments in every call
     cci_test_gen(Y ~ X | Z, d, method = method, split = 1:150, ...)
-  for (m in c("PLS", "ROSA")) {
-    off <- stat(m, degree = 1, interactions = FALSE)
-    expect_lt(stat(m)[["M0"]], off[["M0"]])             # Y ~ Z is nonlinear
   }
+  on <- function(method, ...) stat(method, ..., degree = 3, interactions = TRUE)
+  for (m in c("PLS", "SOPLS", "ROSA"))                    # off by default
+    expect_equal(stat(m), stat(m, degree = 1, interactions = FALSE))
+  for (m in c("PLS", "ROSA"))
+    expect_lt(on(m)[["M0"]], stat(m)[["M0"]])             # Y ~ Z is nonlinear
   # SO-PLS uses the new columns, but with its default of ONE component per V block it
   # gains little or nothing from them: it needs more V components
-  expect_false(isTRUE(all.equal(stat("SOPLS"), stat("SOPLS", degree = 1,
-                                                    interactions = FALSE))))
-  expect_lt(stat("SOPLS", ncomp = c(6, 1))[["M0"]],
-            stat("SOPLS", ncomp = c(2, 1), degree = 1, interactions = FALSE)[["M0"]])
-  expect_lt(stat("PLS")[["M0"]], 0.6 * stat("PLS", degree = 1, interactions = FALSE)[["M0"]])
-  knn <- stat("KNN")
-  expect_equal(stat("KNN", degree = 1, interactions = FALSE), knn)
+  expect_false(isTRUE(all.equal(on("SOPLS"), stat("SOPLS"))))
+  expect_lt(on("SOPLS", ncomp = c(6, 1))[["M0"]], stat("SOPLS", ncomp = c(2, 1))[["M0"]])
+  expect_lt(on("PLS")[["M0"]], 0.6 * stat("PLS")[["M0"]])
+  expect_equal(on("KNN"), stat("KNN"))
   seen <- NULL
   spy <- function(Ys, X, Vl, train, test, opts) {
     seen <<- vapply(Vl, ncol, 1L)
@@ -104,18 +104,21 @@ test_that("the linear CCI learners see the expansion and the other learners do n
 test_that("Block.CCI.test and Block.resid.test report and pass on the expansion", {
   set.seed(4)
   d <- sim_1(n = 150, p = 2)
-  r <- Block.CCI.test(Y ~ X | Z1 + Z2, d, nperm = 5, progress = FALSE, seed = 1)
+  r <- Block.CCI.test(Y ~ X | Z1 + Z2, d, nperm = 5, progress = FALSE, seed = 1,
+                      degree = 3, interactions = TRUE)
   expect_equal(c(r$degree, r$interactions), c(3, 1))
   expect_output(print(r), "V expanded with powers to degree 3")
-  r0 <- Block.CCI.test(Y ~ X | Z1 + Z2, d, nperm = 5, progress = FALSE, seed = 1,
-                       degree = 1, interactions = FALSE)
+  r0 <- Block.CCI.test(Y ~ X | Z1 + Z2, d, nperm = 5, progress = FALSE, seed = 1)  # default
+  expect_equal(c(r0$degree, r0$interactions), c(1, 0))
   expect_false(identical(r$null.distribution, r0$null.distribution))
   expect_false(any(grepl("expanded", utils::capture.output(print(r0)))))
-  k <- Block.CCI.test(Y ~ X | Z1 + Z2, d, nperm = 5, method = "KNN", progress = FALSE, seed = 1)
+  k <- Block.CCI.test(Y ~ X | Z1 + Z2, d, nperm = 5, method = "KNN", progress = FALSE, seed = 1,
+                      degree = 3, interactions = TRUE)                     # ignored
   expect_equal(c(k$degree, k$interactions), c(1, 0))
-  f <- Block.CCI.fast(Y ~ X | Z1 + Z2, d, method = "PLS", nsplit = 3, progress = FALSE, seed = 1)
+  f <- Block.CCI.fast(Y ~ X | Z1 + Z2, d, method = "PLS", nsplit = 3, progress = FALSE, seed = 1,
+                      degree = 3, interactions = TRUE)
   f0 <- Block.CCI.fast(Y ~ X | Z1 + Z2, d, method = "PLS", nsplit = 3, progress = FALSE,
-                       seed = 1, degree = 1, interactions = FALSE)
+                       seed = 1)
   expect_false(identical(f$delta, f0$delta))
   for (m in c("PLS", "ROSA")) {
     a <- Block.resid.test(Y ~ X | Z1 + Z2, d, method = m, B = 19, seed = 1,

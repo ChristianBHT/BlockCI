@@ -41,8 +41,7 @@
 #' many true nulls: with `"PLS"` and the RV coefficient 0.36 at n = 200 and 0.31 at
 #' n = 500 (without: 0.05 and 0.04), with `"ROSA"` 0.24 at n = 200 (without: 0.05).
 #' With `"wgcm"` and `"PLS"` the rates were lower but still too high (0.14 and 0.10).
-#' The cause is not established. This is why it is off by default here, unlike in
-#' [Block.CCI.test()].
+#' The cause is not established. It is off by default in [Block.CCI.test()] too.
 #'
 #' **Dimension reduction (`reduce`).** With many conditioning variables a tree
 #' learner may not find the few directions of Z that matter. `reduce = "pca"`

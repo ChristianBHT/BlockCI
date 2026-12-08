@@ -27,6 +27,7 @@
 
 \titleformat{\section}[display]{\normalfont\huge\bfseries\centering}{\centering\thesection}{10pt}{\Large}
 \titlespacing*{\section}{0pt}{0ex}{0ex}
+\makeatletter\providecommand{\@secnumpunct}{.\enspace}\makeatother % titlesec + amsart: numbered subsections
 
 \hypersetup{ colorlinks=true, linkcolor=black, filecolor=black, urlcolor=black }
 \def\proof{\noindent {\it Proof. $\, $}}
@@ -82,7 +83,7 @@ $\,$
 \section{Introduction}
 Path analysis and causal analysis are used interchangebly and refer to . Strucutural equation modeling (SEM) is a modeling framework for combining factor analysis with linear multivariate regression, where factor analysis is used to extract latent variables from a block of data, which again . SEM has several limitations, most importantly it is dependent on a apriori theoretical specification. Secondly, SEM can only estimate linear relationsships, and will fail in cases where relationsships inside a block of data or between blocks are non-linear.    
 
-This paper address several gaps in the literature. It proposes and tests several conditional independence testing method between blocks of data based on two different philosophies of testing conditional independence, residual based testing and prediction based testing. Importantly, the tests are designed to handle collinear high-dimenional blocks of data, and even non-linear relations between blocks of data. We run an extensive simulation study to assess the type I error control (validity) and power under different noise, dimension and nonlinearity. Given a valid test for conditional independence, we implement conditional independence testing between blocks into the PC-algorithm in order to create a causal discovery method for blocks of data. We also tackle the order of blocks problem as stated in SO-PLS path modeling \cite{Naes2011, Romano2019}  
+This paper address several gaps in the literature. It proposes and tests several conditional independence testing method between blocks of data based on two different philosophies of testing conditional independence, residual based testing and prediction based testing. Importantly, the tests are designed to handle collinear high-dimenional blocks of data, and even non-linear relations between blocks of data. We run an extensive simulation study to assess the type I error control (validity) and power under different noise, dimension and nonlinearity. Given a valid test for conditional independence, we implement conditional independence testing between blocks into the PC-algorithm in order to create a causal discovery method for blocks of data. We also tackle the order of blocks problem as stated in SO-PLS path modeling \cite{Naes11, Rom19}  
 
  
 \begin{itemize}
@@ -122,7 +123,7 @@ This paper address several gaps in the literature. It proposes and tests several
 A block of data $X_k$ is an $n \times p_k$ dimensional random vector or matrix, i.e. $X_k\in\mathbb{R}^{n\times p_k}$. The $n$-rows are observations and we usually refer to the $p_k$ columns as variables. For instance,  $p_k$ can be spectral measurements from a spectrometer, and $n$ is the number of measurements, or $p_k$ can be a set of assoicated genes and $n$ be the number of individuals. A variable set can be partitioned into a set of blocks  $\mathcal{B}=\{B_1,\dots,B_K\}$ and block conditional indepenence is notated as $B_i \ci B_j \mid B_S$, meaning that the random matricies  $B_i$  and  $B_j$ are conditional independent given $B_S$.  Note this is a statement about whole
   blocks, not about individual columns.   
   
- A block graph is a directed acyclic graph (DAG) where the nodes are blocks of data and the edges are the edges are directed causal relations between blocks. Causality between two blocks is notated as $B_i \rightarrow B_j$ and is metaphysically is defined as block of data $B_j$ `'listens'' to $B_i$ in that if at least one variable in $B_j$ where to change, cetrius paribus, at least one of variables in $B_j$ would also (directly) change\footnote{There is an extende metaphysical discussion on the defintion of causality both in general and concerning DAGs (see \cite{Pearl, Heckman, }, we do not discuss this topic here but notes that several different defintions of causality fits withing the graphical causal framework. }. 
+ A block graph is a directed acyclic graph (DAG) where the nodes are blocks of data and the edges are the edges are directed causal relations between blocks. Causality between two blocks is notated as $B_i \rightarrow B_j$ and is metaphysically is defined as block of data $B_j$ `'listens'' to $B_i$ in that if at least one variable in $B_j$ where to change, cetrius paribus, at least one of variables in $B_j$ would also (directly) change\footnote{There is an extende metaphysical discussion on the defintion of causality both in general and concerning DAGs (see \cite{Pearl09, HP22}, we do not discuss this topic here but notes that several different defintions of causality fits withing the graphical causal framework. }. 
  
  
  \begin{figure}[H]
@@ -361,10 +362,11 @@ permutation, also the default of the residual tests with RV, was within $k$-mean
 groups of $Z$ (now local nearest-neighbour permutation); the rotation did not draw
 uniformly random rotations (now corrected; the effect on the rates has not been
 measured); and data sets were not paired between runs with different method sets.
-\todo{rerun the main study with the current code before reporting final numbers.}
+The SO-PLS results are the exception: they were rerun on 1 December 2026 with the current code, for all eight noise types, with the expansion of $Z$ (powers and interactions) off. CCI with PLS, ROSA and RF in the linear design was rerun on 2 December 2026 at $n=200$ and 500 (the cells marked in the captions). Type I error and the power of PLS and ROSA agreed with the earlier runs within Monte Carlo error; the power of RF at $n=200$ was higher (median 0.68 against 0.56). The cause of the RF difference is not established: the package version of the earlier runs, with training fraction 0.75, gave 0.65 on the Gaussian data sets of the rerun (earlier run: 0.46).
+\todo{rerun the rest of the main study with the current code before reporting final numbers.}
 
 \begin{table}[H]
-\caption{Summary of the main study over the eight noise types. Type I error: median (largest). Power ($\beta=0.5$): median; it is not a valid measure of power where the type I error is inflated. $^{a}$SO-PLS: Gaussian, $t_3$, Laplace and skewed noise only (three of these for power at $n=1000$).}
+\caption{Summary of the main study over the eight noise types. Type I error: median (largest). Power ($\beta=0.5$): median; it is not a valid measure of power where the type I error is inflated. $^{a}$SO-PLS: rerun on 1 December 2026 with the current code. $^{b}$PLS, ROSA, RF: $n=200$ and 500 rerun on 2 December 2026 with the current code, except power at $n=500$ (earlier runs; the rerun cells there agree); $n=1000$ from the earlier runs. The other rows are from the earlier runs.}
 \label{tab:overview}
 \footnotesize
 \setlength{\tabcolsep}{3.5pt}
@@ -375,10 +377,10 @@ measured); and data sets were not paired between runs with different method sets
 Test & 200 & 500 & 1000 & 200 & 500 & 1000 \\
 \midrule
 \multicolumn{7}{l}{\emph{Linear design}} \\
-CCI, PLS & 0.03 (0.05) & 0.04 (0.08) & 0.04 (0.09) & 0.98 & 1.00 & 1.00 \\
-CCI, SO-PLS$^{a}$ & 0.02 (0.05) & 0.06 (0.07) & 0.04 (0.07) & 0.42 & 0.52 & 0.64 \\
-CCI, ROSA & 0.04 (0.08) & 0.03 (0.13) & 0.05 (0.08) & 0.94 & 1.00 & 1.00 \\
-CCI, RF & 0.05 (0.08) & 0.06 (0.11) & 0.07 (0.17) & 0.56 & 0.84 & 0.96 \\
+CCI, PLS$^{b}$ & 0.04 (0.06) & 0.04 (0.08) & 0.04 (0.09) & 0.99 & 1.00 & 1.00 \\
+CCI, SO-PLS$^{a}$ & 0.02 (0.07) & 0.04 (0.05) & 0.05 (0.07) & 0.45 & 0.55 & 0.70 \\
+CCI, ROSA$^{b}$ & 0.04 (0.07) & 0.06 (0.09) & 0.05 (0.08) & 0.96 & 1.00 & 1.00 \\
+CCI, RF$^{b}$ & 0.06 (0.09) & 0.08 (0.15) & 0.07 (0.17) & 0.68 & 0.84 & 0.96 \\
 Residual, PLS (RV) & 0.08 (0.42) & 0.07 (0.51) & 0.06 (0.55) & 1.00 & 1.00 & 1.00 \\
 Residual, PLS + RF (RV) & 0.10 (0.41) & 0.06 (0.53) & 0.06 (0.56) & 1.00 & 1.00 & 1.00 \\
 Residual, PLS + RF (wGCM) & 0.03 (0.07) & 0.03 (0.07) & 0.04 (0.08) & 1.00 & 1.00 & 1.00 \\
@@ -394,87 +396,87 @@ Residual, PLS + RF (wGCM) & 0.18 (0.30) & 0.49 (0.53) & 0.73 (0.85) & 1.00 & 1.0
 \par\medskip\noindent\textbf{Linear design.}\par\nopagebreak
 
 \begin{table}[H]
-\caption{Type I error of the CCI tests, linear design ($H_0$ true; 100 data sets per cell; -- not run).}
+\caption{Type I error of the CCI tests, linear design ($H_0$ true; 100 data sets per cell). Rerun with the current code (training fraction 0.5, uniformly random rotations, expansion of $Z$ off): the SO-PLS column (1 December 2026) and PLS, ROSA and RF at $n=200$ and 500 (2 December 2026). The rows for $n=1000$ of PLS, ROSA and RF are from the earlier runs.}
 \label{tab:cci-type1}
 \footnotesize
 \begin{tabular}{lrrrrr}
 \toprule
 Noise & $n$ & PLS & SO-PLS & ROSA & RF \\
 \midrule
-Gaussian & 200 & 0.05 & 0.00 & 0.06 & 0.04 \\
- & 500 & 0.04 & 0.07 & 0.03 & 0.06 \\
- & 1000 & 0.02 & 0.02 & 0.06 & 0.08 \\
+Gaussian & 200 & 0.05 & 0.01 & 0.03 & 0.04 \\
+ & 500 & 0.02 & 0.05 & 0.00 & 0.04 \\
+ & 1000 & 0.02 & 0.01 & 0.06 & 0.08 \\
 \addlinespace[1pt]
-$t_3$ & 200 & 0.04 & 0.01 & 0.03 & 0.02 \\
- & 500 & 0.06 & 0.07 & 0.02 & 0.07 \\
+$t_3$ & 200 & 0.02 & 0.02 & 0.07 & 0.08 \\
+ & 500 & 0.04 & 0.05 & 0.06 & \hi{0.11} \\
  & 1000 & 0.04 & 0.05 & 0.02 & \hi{0.10} \\
 \addlinespace[1pt]
-Laplace & 200 & 0.03 & 0.04 & 0.03 & 0.08 \\
- & 500 & 0.01 & 0.03 & 0.02 & 0.04 \\
- & 1000 & 0.06 & 0.07 & 0.03 & 0.04 \\
+Laplace & 200 & 0.04 & 0.01 & 0.02 & 0.05 \\
+ & 500 & 0.04 & 0.05 & 0.03 & 0.07 \\
+ & 1000 & 0.06 & 0.05 & 0.03 & 0.04 \\
 \addlinespace[1pt]
-Skewed & 200 & 0.04 & 0.05 & 0.03 & 0.05 \\
- & 500 & 0.01 & 0.06 & 0.03 & \hi{0.11} \\
- & 1000 & 0.07 & 0.04 & 0.08 & \hi{0.17} \\
+Skewed & 200 & 0.03 & 0.06 & 0.04 & 0.06 \\
+ & 500 & 0.08 & 0.02 & 0.07 & 0.09 \\
+ & 1000 & 0.07 & 0.06 & 0.08 & \hi{0.17} \\
 \addlinespace[1pt]
-Poisson & 200 & 0.03 & -- & 0.04 & 0.06 \\
- & 500 & 0.02 & -- & 0.03 & 0.05 \\
- & 1000 & 0.09 & -- & 0.02 & 0.04 \\
+Poisson & 200 & 0.02 & 0.02 & 0.06 & 0.05 \\
+ & 500 & 0.05 & 0.04 & 0.06 & 0.09 \\
+ & 1000 & 0.09 & 0.07 & 0.02 & 0.04 \\
 \addlinespace[1pt]
-Outliers & 200 & 0.03 & -- & 0.02 & 0.05 \\
- & 500 & 0.05 & -- & 0.02 & 0.09 \\
- & 1000 & 0.03 & -- & 0.08 & \hi{0.13} \\
+Outliers & 200 & 0.03 & 0.03 & 0.07 & 0.09 \\
+ & 500 & 0.04 & 0.02 & 0.09 & \hi{0.15} \\
+ & 1000 & 0.03 & 0.05 & 0.08 & \hi{0.13} \\
 \addlinespace[1pt]
-Heterosk. & 200 & 0.03 & -- & 0.08 & 0.07 \\
- & 500 & 0.08 & -- & \hi{0.13} & \hi{0.10} \\
- & 1000 & 0.04 & -- & 0.05 & 0.02 \\
+Heterosk. & 200 & 0.06 & 0.07 & 0.03 & 0.07 \\
+ & 500 & 0.04 & 0.03 & 0.06 & 0.04 \\
+ & 1000 & 0.04 & 0.02 & 0.05 & 0.02 \\
 \addlinespace[1pt]
-Correlated & 200 & 0.03 & -- & 0.04 & 0.01 \\
- & 500 & 0.04 & -- & 0.06 & 0.04 \\
- & 1000 & 0.00 & -- & 0.05 & 0.06 \\
+Correlated & 200 & 0.05 & 0.06 & 0.05 & 0.05 \\
+ & 500 & 0.03 & 0.05 & 0.01 & 0.06 \\
+ & 1000 & 0.00 & 0.01 & 0.05 & 0.06 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \begin{table}[H]
-\caption{Power of the CCI tests, linear design ($\beta=0.5$; 100 data sets per cell; -- not run).}
+\caption{Power of the CCI tests, linear design ($\beta=0.5$; 100 data sets per cell). Rerun with the current code (training fraction 0.5, uniformly random rotations, expansion of $Z$ off): the SO-PLS column (1 December 2026); PLS, ROSA and RF at $n=200$, and at $n=500$ PLS and ROSA for Gaussian and $t_3$ noise and RF for Gaussian noise (2 December 2026). The other cells are from the earlier runs.}
 \label{tab:cci-power}
 \footnotesize
 \begin{tabular}{lrrrrr}
 \toprule
 Noise & $n$ & PLS & SO-PLS & ROSA & RF \\
 \midrule
-Gaussian & 200 & 1.00 & 0.37 & 0.94 & 0.46 \\
- & 500 & 1.00 & 0.51 & 1.00 & 0.84 \\
- & 1000 & 1.00 & 0.66 & 1.00 & 0.98 \\
+Gaussian & 200 & 1.00 & 0.48 & 0.98 & 0.67 \\
+ & 500 & 1.00 & 0.53 & 1.00 & 0.91 \\
+ & 1000 & 1.00 & 0.72 & 1.00 & 0.98 \\
 \addlinespace[1pt]
-$t_3$ & 200 & 0.99 & 0.38 & 0.98 & 0.64 \\
- & 500 & 1.00 & 0.48 & 1.00 & 0.85 \\
- & 1000 & 1.00 & 0.60 & 1.00 & 0.94 \\
+$t_3$ & 200 & 0.99 & 0.44 & 0.95 & 0.63 \\
+ & 500 & 1.00 & 0.55 & 1.00 & 0.85 \\
+ & 1000 & 1.00 & 0.61 & 1.00 & 0.94 \\
 \addlinespace[1pt]
-Laplace & 200 & 0.97 & 0.47 & 0.99 & 0.56 \\
- & 500 & 1.00 & 0.57 & 1.00 & 0.83 \\
- & 1000 & 1.00 & 0.64 & 1.00 & 0.99 \\
+Laplace & 200 & 1.00 & 0.41 & 0.96 & 0.76 \\
+ & 500 & 1.00 & 0.55 & 1.00 & 0.83 \\
+ & 1000 & 1.00 & 0.60 & 1.00 & 0.99 \\
 \addlinespace[1pt]
-Skewed & 200 & 1.00 & 0.49 & 0.94 & 0.60 \\
- & 500 & 1.00 & 0.54 & 1.00 & 0.90 \\
- & 1000 & 1.00 & -- & 1.00 & 0.91 \\
+Skewed & 200 & 1.00 & 0.53 & 0.98 & 0.66 \\
+ & 500 & 1.00 & 0.57 & 1.00 & 0.90 \\
+ & 1000 & 1.00 & 0.68 & 1.00 & 0.91 \\
 \addlinespace[1pt]
-Poisson & 200 & 0.99 & -- & 0.97 & 0.47 \\
- & 500 & 1.00 & -- & 1.00 & 0.88 \\
- & 1000 & 1.00 & -- & 1.00 & 0.92 \\
+Poisson & 200 & 1.00 & 0.43 & 0.97 & 0.72 \\
+ & 500 & 1.00 & 0.56 & 1.00 & 0.88 \\
+ & 1000 & 1.00 & 0.59 & 1.00 & 0.92 \\
 \addlinespace[1pt]
-Outliers & 200 & 0.97 & -- & 0.94 & 0.56 \\
- & 500 & 1.00 & -- & 1.00 & 0.83 \\
- & 1000 & 1.00 & -- & 1.00 & 0.97 \\
+Outliers & 200 & 0.97 & 0.42 & 0.91 & 0.68 \\
+ & 500 & 1.00 & 0.61 & 1.00 & 0.83 \\
+ & 1000 & 1.00 & 0.71 & 1.00 & 0.97 \\
 \addlinespace[1pt]
-Heterosk. & 200 & 0.91 & -- & 0.84 & 0.41 \\
- & 500 & 1.00 & -- & 0.98 & 0.81 \\
- & 1000 & 1.00 & -- & 1.00 & 0.95 \\
+Heterosk. & 200 & 0.96 & 0.46 & 0.83 & 0.62 \\
+ & 500 & 1.00 & 0.55 & 0.98 & 0.81 \\
+ & 1000 & 1.00 & 0.73 & 1.00 & 0.95 \\
 \addlinespace[1pt]
-Correlated & 200 & 0.97 & -- & 0.94 & 0.60 \\
- & 500 & 1.00 & -- & 1.00 & 0.91 \\
- & 1000 & 1.00 & -- & 1.00 & 1.00 \\
+Correlated & 200 & 0.98 & 0.54 & 0.99 & 0.68 \\
+ & 500 & 1.00 & 0.55 & 1.00 & 0.91 \\
+ & 1000 & 1.00 & 0.72 & 1.00 & 1.00 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -684,7 +686,7 @@ Skewed & 500 & -- & \hi{0.56} & \hi{0.51} & \hi{0.15} & \hi{0.17} & \hi{0.19} \\
 \end{table}
 
 \begin{table}[H]
-\caption{Run time per test in seconds, linear design: median over noise types and $\beta$ of the per-cell median times (RF uses all cores). Computer load differed between runs.}
+\caption{Run time per test in seconds, linear design: median over noise types and $\beta$ of the per-cell median times (RF uses all cores). Computer load differed between runs. $^{a}$Rerun with the current code (training fraction 0.5, four processes at the same time).}
 \label{tab:time}
 \small
 \begin{tabular}{lrrr}
@@ -692,7 +694,7 @@ Skewed & 500 & -- & \hi{0.56} & \hi{0.51} & \hi{0.15} & \hi{0.17} & \hi{0.19} \\
 Test & $n=200$ & $n=500$ & $n=1000$ \\
 \midrule
 CCI, PLS & 1.1 & 1.7 & 2.7 \\
-CCI, SO-PLS & 3.6 & 12.0 & 45.5 \\
+CCI, SO-PLS$^{a}$ & 2.9 & 6.6 & 20.0 \\
 CCI, ROSA & 5.2 & 6.7 & 12.2 \\
 CCI, RF & 13.9 & 20.4 & 28.8 \\
 Residual, PLS (RV) & $<0.1$ & $<0.1$ & 0.2 \\
@@ -827,12 +829,12 @@ Residual, KNN alone (RV) & \hi{0.880} & \hi{0.847} & 1.000 & 1.000 & 0.4 \\
 \subsection*{4.4 Main findings so far}
 \begin{itemize}
 \item \textbf{CCI with linear learners, linear design.} In the main study PLS (largest
-  type I error 0.09) and SO-PLS (0.07, four noise types) stayed close to the level;
-  ROSA did too except in one cell (heteroskedastic noise, $n=500$: 0.13). At
-  $\beta=0.5$ PLS and ROSA had power close to 1, SO-PLS much less (0.37--0.66),
+  type I error 0.09) and SO-PLS (largest 0.07, all eight noise types) stayed close to the level;
+  ROSA did too (largest 0.09 in the rerun; 0.13 in one cell of the earlier runs, heteroskedastic noise, $n=500$). At
+  $\beta=0.5$ PLS and ROSA had power close to 1, SO-PLS much less (0.41--0.73, median 0.55),
   possibly because its default uses one component per $V$ block.
-\item \textbf{CCI with RF} had a median type I error of 0.05--0.07 in the linear design,
-  but up to 0.17 (skewed noise, $n=1000$). In the nonlinear design the median rose
+\item \textbf{CCI with RF} had a median type I error of 0.06--0.08 in the linear design,
+  but up to 0.17 (skewed noise, $n=1000$; in the rerun up to 0.15, outliers, $n=500$). In the nonlinear design the median rose
   from 0.06 at $n=200$ to 0.14 at $n=1000$ (largest 0.25).
 \item \textbf{Residual tests with RV} broke down under heteroskedastic noise in the
   linear design (0.41--0.56). The \textbf{weighted GCM} stayed between 0.01 and 0.08 in
@@ -862,7 +864,7 @@ Residual, KNN alone (RV) & \hi{0.880} & \hi{0.847} & 1.000 & 1.000 & 0.4 \\
   the local permutation CCI with KNN was liberal also in the linear design (0.17), and
   KNN without the PLS step rejected 0.88 of true linear nulls.
 \item \textbf{Cost:} in the linear design the residual tests had median times below 2\,s
-  per test, the CCI tests between about 1 and 46\,s, depending on learner and $n$.
+  per test, the CCI tests between about 1 and 29\,s, depending on learner and $n$.
 \end{itemize}
 
 \subsection*{4.5 To do}
@@ -871,8 +873,7 @@ Residual, KNN alone (RV) & \hi{0.880} & \hi{0.847} & 1.000 & 1.000 & 0.4 \\
   rotation, paired data sets, local conditional permutation).
 \item Power curves with smaller effects ($\beta\in\{0.1,0.2,0.3\}$), comparing power
   only between tests that hold the level.
-\item SO-PLS for the remaining noise types, and with CV-chosen components per $V$
-  block.
+\item SO-PLS with CV-chosen components per $V$ block.
 \item Residual permutation instead of rotation for CCI with nonlinear learners.
 \item Cross-fitted CCI test: power at equal computing cost, other noise types and
   learners, and variation of the p-value between fold assignments.
@@ -1007,6 +1008,7 @@ Residual, KNN alone (RV) & \hi{0.880} & \hi{0.847} & 1.000 & 1.000 & 0.4 \\
 \bibitem{SG91} Spirtes, P. and Glymour, C. (1991). An algorithm for fast recovery of sparse causal graphs. \emph{Social Science Computer Review} 9(1), 62--72.
 \bibitem{SGS00} Spirtes, P., Glymour, C. and Scheines, R. (2000). \emph{Causation, Prediction, and Search}, 2nd ed. MIT Press.
 \bibitem{Pearl09} Pearl, J. (2009). \emph{Causality}, 2nd ed. Cambridge University Press.
+\bibitem{HP22} Heckman, J. J. and Pinto, R. (2022). The econometric model for causal policy analysis. \emph{Annual Review of Economics} 14, 893--923.
 \bibitem{Meek95} Meek, C. (1995). Causal inference and causal explanation with background knowledge. UAI.
 \bibitem{KB07} Kalisch, M. and B\"uhlmann, P. (2007). Estimating high-dimensional directed acyclic graphs with the PC-algorithm. \emph{JMLR} 8, 613--636.
 \bibitem{CM14} Colombo, D. and Maathuis, M. H. (2014). Order-independent constraint-based causal structure learning. \emph{JMLR} 15, 3741--3782.

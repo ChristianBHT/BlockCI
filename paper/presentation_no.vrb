@@ -1,0 +1,27 @@
+\frametitle{RES-algoritmen}
+\begin{enumerate}
+  \item \textbf{Folder.} Del radene i $K=10$ folder, felles for de to regresjonene.
+  \item \textbf{Kryssvaliderte residualer.} Hver rad predikeres av en modell som ikke har
+    brukt den:
+    \[
+      e_i = x_i-\hat g_X^{(-k(i))}(z_i), \qquad f_i = y_i-\hat g_Y^{(-k(i))}(z_i)
+    \]
+    {\small PLS og ROSA: antall komponenter velges ved kryssvalidering over de samme
+    foldene, hver for seg for $X$ og $Y$. Ikke-lineære metoder: først PLS, så metoden på
+    PLS-residualene.}
+  \item \textbf{Testobservator} på de kolonnesentrerte residualblokkene $E$ og $F$:
+    \[
+      \mathrm{RV}(E,F)=
+      \frac{\mathrm{tr}(EE^\top FF^\top)}
+           {\sqrt{\mathrm{tr}\{(EE^\top)^2\}\,\mathrm{tr}\{(FF^\top)^2\}}}
+    \]
+  \item \textbf{Nullfordeling.} $B=999$ ganger: permuter radene i $F$ mellom objekter med
+    lignende $Z$ (5 nærmeste naboer), og beregn RV på nytt.
+  \item \textbf{p-verdi} (høyre hale):
+    $\displaystyle p=\frac{\#\{\mathrm{RV}^*_b\ge \mathrm{RV}\}+1}{B+1}$
+  \end{enumerate}
+  {\small Alternativ testobservator: vektet GCM (største studentiserte vektede
+  residualkovarians, gaussisk tilnærming i stedet for permutasjon).}
+\begin{semiverbatim}\small
+Block.resid.test(Y ~ X | Z1 + Z2, data, method = "PLS", stat = "rv")
+\end{semiverbatim}

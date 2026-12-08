@@ -263,19 +263,15 @@ test_that("the cross-fitted statistic pools the errors of both halves", {
 test_that("Block.CCI.test(crossfit = TRUE) cross-fits the observed statistic and the null", {
   set.seed(31)
   d <- sim_1(n = 200, p = 3)
-  # this test is about the cross-fitting, so V is used as it is (no expansion): with
-  # the expansion PLS misses the effect of the left-out Z2 on this particular data set
-  r <- Block.CCI.test(Y ~ X | Z1, d, nperm = 39, crossfit = TRUE, progress = FALSE, seed = 1,
-                      degree = 1, interactions = FALSE)
+  r <- Block.CCI.test(Y ~ X | Z1, d, nperm = 39, crossfit = TRUE, progress = FALSE, seed = 1)
   expect_true(r$crossfit)
   expect_lt(r$p.value, 0.05)                                        # Z2 missing: H0 false
   expect_equal(r$p.value, (sum(r$null.distribution <= r$statistic) + 1) / 40)
   expect_equal(unname(r$statistic), r$M1 - r$M0)
   # observed and null are the cross-fitted statistic, in this order of random numbers
   set.seed(1)
-  obs <- .cci_crossfit(Y ~ X | Z1, d, method = "PLS", degree = 1, interactions = FALSE)
-  T0 <- cci_null_dist(Y ~ X | Z1, d, nperm = 39, crossfit = TRUE, degree = 1,
-                      interactions = FALSE)
+  obs <- .cci_crossfit(Y ~ X | Z1, d, method = "PLS")
+  T0 <- cci_null_dist(Y ~ X | Z1, d, nperm = 39, crossfit = TRUE)
   expect_equal(unname(r$statistic), obs[["T"]])
   expect_equal(r$null.distribution, T0)
   expect_output(print(r), "cross-fitted")

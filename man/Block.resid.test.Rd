@@ -162,8 +162,7 @@ degree 3 with interactions, level 0.05) the expansion made the test reject far t
 many true nulls: with \code{"PLS"} and the RV coefficient 0.36 at n = 200 and 0.31 at
 n = 500 (without: 0.05 and 0.04), with \code{"ROSA"} 0.24 at n = 200 (without: 0.05).
 With \code{"wgcm"} and \code{"PLS"} the rates were lower but still too high (0.14 and 0.10).
-The cause is not established. This is why it is off by default here, unlike in
-\code{\link[=Block.CCI.test]{Block.CCI.test()}}.
+The cause is not established. It is off by default in \code{\link[=Block.CCI.test]{Block.CCI.test()}} too.
 
 \strong{Dimension reduction (\code{reduce}).} With many conditioning variables a tree
 learner may not find the few directions of Z that matter. \code{reduce = "pca"}

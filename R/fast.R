@@ -58,7 +58,7 @@ Block.CCI.fast <- function(formula, data, method = "SOPLS",
                            correction = c("none", "nadeau-bengio"),
                            k_perm = 5, seed = NA, progress = TRUE,
                            reduce = c("none", "pca", "pls"), reduce_ncomp = "auto",
-                           degree = 3, interactions = TRUE) {
+                           degree = 1, interactions = FALSE) {
   .check_expansion(degree, interactions)
   resampling <- match.arg(resampling)
   reduce <- match.arg(reduce)

@@ -21,8 +21,8 @@ cci_null_dist(
   reduce = c("none", "pca", "pls"),
   reduce_ncomp = "auto",
   crossfit = FALSE,
-  degree = 3,
-  interactions = TRUE
+  degree = 1,
+  interactions = FALSE
 )
 }
 \arguments{
@@ -97,10 +97,14 @@ rows are pooled, and \code{T = RMSEP(Y ~ V + X) - RMSEP(Y ~ V)} is computed once
 them. Every null draw gets its own resampled X* and its own random halves. Needs
 two statistics' worth of model fits per draw, and \code{p = 0.5}.}
 
-\item{degree, interactions}{expansion of the conditioning blocks for the linear
-learners \code{"PLS"}, \code{"SOPLS"} and \code{"ROSA"} (ignored by all other methods). Every V
-block gets the powers 2, ..., \code{degree} of its columns (default 3) and, with
-\code{interactions = TRUE} (default), the pairwise products of its columns with each
+\item{degree, interactions}{optional expansion of the conditioning blocks for the
+linear learners \code{"PLS"}, \code{"SOPLS"} and \code{"ROSA"} (ignored by all other methods),
+\strong{off by default} (\code{degree = 1}, \code{interactions = FALSE}: V is used as it is).
+In linear simulations the expansion removed much of the power (with \code{"SOPLS"},
+n = 500, effect 0.5: from 0.53-0.56 to 0.08-0.19; with \code{"PLS"}, effect 0.1: from
+0.27 to 0.075), while with \code{"PLS"} it gave far fewer false rejections with
+nonlinear data. With \verb{degree = 3, interactions = TRUE} every V
+block gets the powers 2 and 3 of its columns and the pairwise products of its columns with each
 other and with the columns of the earlier V blocks (no products of three columns
 and none such as z1^2 * z2). Powers and products are made from columns
 standardised with the training rows. A 0/1 column gets no powers. X is not
@@ -109,8 +113,7 @@ are expanded. \strong{High-dimensional V:} the number of columns grows quickly (
 \code{p^2 / 2} with p columns). A warning is given (once per call) when the expanded
 blocks have at least as many columns as there are rows to fit on. If they would
 have more than 1000 columns, the interactions are left out, and if that is not
-enough the powers too, also with a warning.
-\verb{degree = 1, interactions = FALSE} uses V as it is.}
+enough the powers too, also with a warning.}
 }
 \value{
 numeric vector of \code{nperm} null statistics

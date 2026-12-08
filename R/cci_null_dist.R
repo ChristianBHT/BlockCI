@@ -27,7 +27,7 @@ cci_null_dist <- function(formula, data, method = "PLS", nperm = 160,
                           cv_segments = 5, method_args = list(), k_perm = 5,
                           progress = FALSE, reduce = c("none", "pca", "pls"),
                           reduce_ncomp = "auto", crossfit = FALSE,
-                          degree = 3, interactions = TRUE) {
+                          degree = 1, interactions = FALSE) {
   .check_crossfit(crossfit, p)
   statistic <- if (crossfit) .cci_crossfit else cci_test_gen
   reduce <- match.arg(reduce)
