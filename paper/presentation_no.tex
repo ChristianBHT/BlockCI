@@ -284,6 +284,35 @@ Block.CCI.test(Y ~ X | Z1,      data, method = "PLS")  # H0 usann: Z2 mangler
 \end{frame}
 
 % ---------------------------------------------------------------------------
+% Numbers: simulation_results/rf_diagnosis against rerun_main/cci_linear
+\begin{frame}{Hvorfor forkaster CCI med RF for ofte?}
+  Lineært design, $n=1000$, 100 datasett. Forkastningsandel med tre måter å lage
+  nullfordelingen på:
+
+  \medskip
+  \centering
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    Støy, effekt & Rotasjon & Betinget permutasjon & $X$ residualisert på $Z$ \\
+    \midrule
+    Gaussisk, 0     & 0,03 & 0,25 & 0,03 \\
+    Skjev, 0        & 0,20 & 0,52 & 0,01 \\
+    $t_3$, 0        & 0,16 & 0,44 & 0,06 \\
+    Skjev, 0,5      & 0,98 & 0,99 & 0,63 \\
+    \bottomrule
+  \end{tabular}
+
+  \raggedright\medskip
+  \begin{itemize}
+  \item \textbf{Hypotese:} RF tilpasser $E[Y\mid Z]$ for dårlig, så $X$ fungerer som en
+    stedfortreder for $Z$. Den virkelige $X$ gjør det bedre enn $X^*$ når $X^*$ har en
+    annen fordelingsform (rotasjon) eller en svakere sammenheng med $Z$ (permutasjon).
+  \item Residualisering av $X$ (lineært, deretter rotasjon) gir riktig nivå, men koster
+    mye styrke.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------------------
 \begin{frame}[fragile]{RES-algoritmen}
   \begin{enumerate}
   \item \textbf{Folder.} Del radene i $K=10$ folder, felles for de to regresjonene.
@@ -345,6 +374,66 @@ Block.resid.test(Y ~ X | Z1 + Z2, data, method = "PLS", stat = "rv")
   \item \textbf{Ikke-lineært:} regresjonen fjerner ikke $Z$ godt nok, så $H_0$ forkastes
     selv når den er sann. Det blir verre når $n$ øker.
   \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Målet: årsaksstruktur mellom blokker}
+  Bruke testene i PC-algoritmen, med blokker som noder:
+  \begin{enumerate}
+  \item Start med kanter mellom alle blokker.
+  \item Fjern kanten $B_i - B_j$ hvis $B_i\ci B_j\mid B_S$ for en mengde blokker $B_S$.
+  \item Orienter v-strukturer, og deretter flere kanter med Meeks regler.
+  \end{enumerate}
+  \medskip
+  \textbf{Status:} blokktestene er ikke koblet inn ennå. Pakken har en enklere
+  basismetode (første prinsipalkomponent per blokk og Fisher-$z$).
+
+  \medskip
+  \begin{block}{Beslektet arbeid: iTOP (Aben mfl., 2018)}
+    Partiell RV mellom datasett og PC-algoritmen. Manuskriptet må forholde seg til
+    denne. Mulige bidrag hos oss: prediksjonsbaserte tester, ikke-lineære metoder og en
+    systematisk studie av type I-feil.
+  \end{block}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Status}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Gjort}
+      \begin{itemize}
+      \item R-pakke med CCI- og residualtester og flere regresjonsmetoder.
+      \item Simuleringer av type I-feil og styrke i lineært og ikke-lineært design.
+      \item RES og CCI med RF og SO-PLS kjørt på nytt med dagens kode.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{Gjenstår}
+      \begin{itemize}
+      \item Ny kjøring av resten av CCI med PLS og ROSA, og høydimensjonal $Z$.
+      \item Oppdatere manuskriptet med de nyeste resultatene.
+      \item Komponentvalget i SO-PLS.
+      \item Rekkefølgen av blokker.
+      \item PC-algoritmen med blokktestene.
+      \item Eksempler med virkelige data.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Til diskusjon}
+  \begin{enumerate}
+  \item \textbf{SO-PLS:} hvordan bør vi velge antall komponenter per $Z$-blokk, slik at
+    metoden kan sammenlignes med PLS og ROSA?
+  \item \textbf{iTOP:} hva er vårt viktigste bidrag i forhold til den?
+  \item \textbf{Testvalg i PC:} hvilken test skal være standard, når ingen er best i alle
+    situasjoner?
+  \item \textbf{Bakdører:} kan kausal oppdagelse eller validering åpne bakdører som ikke
+    er reelle?
+  \item \textbf{Tidsskrift:} \emph{Journal of Chemometrics}, Chemolab, eller MethodsX og
+    SoftwareX?
+  \end{enumerate}
 \end{frame}
 
 \end{document}
