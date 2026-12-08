@@ -2,6 +2,17 @@
 
 Dato: 8. desember 2026. Gjelder `ncomp = "auto"` (standard) i `Block.CCI.test()`.
 
+## VIKTIG TO DO: simuler SO-PLS med samme komponentvalg som PLS
+
+Ikke gjort ennå. Prototypen ligger i `dev/sopls_cv_learner.R`: 1 til 10 komponenter totalt,
+valgt ved 5-delt kryssvalidering for M0 og M1 hver for seg. Pakken er ikke endret.
+
+- [ ] Simuler type I-feil og styrke med prototypen, og sammenlign med PLS og dagens SO-PLS.
+- [ ] Avgjør om M1 kan velge b = 0 (gir T = 0 og konservativ test), eller om b >= 1 kreves.
+- [ ] Avgjør deretter om pakken skal endres.
+
+Så langt er bare ett datasett prøvd (`sim_1`, n = 500): M0 fikk samme RMSEP som med PLS.
+
 ## SO-PLS kan velge null komponenter
 
 - **For X: ja.** Antall X-komponenter b velges fra 0 til 5 (`max_ncomp`) ved 5-delt
