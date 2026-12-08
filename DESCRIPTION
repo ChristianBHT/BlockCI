@@ -24,6 +24,8 @@ Imports:
 Suggests:
     FNN,
     grf,
+    methods,
+    pcalg,
     testthat (>= 3.0.0),
     xgboost (>= 2.0.0)
 Config/testthat/edition: 3

@@ -191,7 +191,7 @@ rmsep <- function(y, yhat) sqrt(mean((y - yhat)^2))
     a <- unique(stats::quantile(Z[, d], probs = seq_len(k0) / (k0 + 1), names = FALSE))
     vapply(a, function(ak) sign(Z[, d] - ak), numeric(nrow(Z)))
   })
-  W <- cbind(1, do.call(cbind, W))
+  W <- cbind(rep(1, nrow(Z)), do.call(cbind, W))   # also with no column in Z
   W[, !duplicated(t(W)), drop = FALSE]
 }
 

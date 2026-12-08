@@ -431,6 +431,23 @@ Block.resid.test(Y ~ X | Z1 + Z2, data, pvalue = "parametric")
 (`inst/benchmarks/scale_timing.R`, `scale_power.R`) the PLS residual test handled one
 million rows in about 5 to 7 minutes and thousands of variables in under a minute.
 
+## Causal discovery between blocks
+
+`discover_blocks()` runs the PC algorithm with blocks as nodes (needs the pcalg package).
+The conditional independence test is `block_ci()`: the residual test (default: PLS and a
+random forest with the weighted GCM), the CCI test run in both directions, or your own
+function. A known order of the blocks can be given with `tiers`.
+
+```r
+fit <- discover_blocks(list(A = A, B = B, C = C), tiers = c(1, 2, 3))
+fit$adjacency   # [i, j] = 1 and [j, i] = 0: i -> j
+fit$tests       # every test with its p-value
+```
+
+The effects are assumed to go between the observed blocks, with no unobserved common
+causes. It has been checked with a test that knows the true graph and on single small
+data sets; no simulation study of the recovered graphs has been run.
+
 ## Development
 
 Open `BlockCI.Rproj` in RStudio.
