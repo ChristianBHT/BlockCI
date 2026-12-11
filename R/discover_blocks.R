@@ -8,9 +8,12 @@
 #' * `test = "resid"` (default): [Block.resid.test()]. The defaults are those of the
 #'   simulation study: PLS followed by a random forest (`method = "RF"`, 500 trees,
 #'   needs grf), the weighted GCM (`stat = "wgcm"`, `k0 = 3`), `nfolds = 5` and
-#'   `B = 999`. With an empty `S` there is nothing to remove: the same statistic is
-#'   computed on the centred blocks (for `"wgcm"` with the constant weight only; for
-#'   the other statistics with a simple permutation of the rows).
+#'   `B = 999`. With an empty `S` there is nothing to remove, and `method` and `stat`
+#'   are not used: the two blocks are tested with the distance correlation (Szekely,
+#'   Rizzo and Bakirov 2007) of the standardised columns and `B` permutations of the
+#'   rows, which also detects nonlinear dependence. The argument `stat0` in `args`
+#'   chooses another statistic for this case: `"wgcm"`, `"rv"` or `"cc1"`, which
+#'   only detect linear association.
 #' * `test = "cci"`: [Block.CCI.test()], by default with `method = "PLS"` and
 #'   `nperm = 99`. The CCI test is directed (does X improve the prediction of Y?), so
 #'   it is run in both directions and the p-value is `min(1, 2 * min(p1, p2))`.
@@ -51,14 +54,18 @@ block_ci <- function(blocks, i, j, S = NULL, test = "resid", args = list()) {
 
   a <- .resid_ci_args(args)
   if (length(S))
-    return(do.call(Block.resid.test, c(list(stats::as.formula(paste("Y ~", rhs)), dat), a))$p.value)
+    return(do.call(Block.resid.test, c(list(stats::as.formula(paste("Y ~", rhs)), dat),
+                                       a[names(a) != "stat0"]))$p.value)
   n <- nrow(dat$Y)
-  .resid_perm_test(dat$X, dat$Y, matrix(0, n, 0), a$stat, "simple", a$B, k0 = a$k0)$p
+  if (a$stat0 == "dcor") return(.dcor_perm_test(dat$X, dat$Y, a$B))
+  .resid_perm_test(dat$X, dat$Y, matrix(0, n, 0), a$stat0, "simple", a$B, k0 = a$k0)$p
 }
 
 # Defaults of the residual test in block_ci(), replaced by `args`
 .resid_ci_args <- function(args) {
-  a <- utils::modifyList(list(method = "RF", stat = "wgcm", k0 = 3, nfolds = 5, B = 999), args)
+  a <- utils::modifyList(list(method = "RF", stat = "wgcm", k0 = 3, nfolds = 5, B = 999,
+                              stat0 = "dcor"), args)
+  a$stat0 <- match.arg(a$stat0, c("dcor", "wgcm", "rv", "cc1"))
   if (identical(toupper(a$method), "RF") && is.null(a$method_args))
     a$method_args <- list(num.trees = 500)
   a

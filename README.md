@@ -437,6 +437,8 @@ million rows in about 5 to 7 minutes and thousands of variables in under a minut
 The conditional independence test is `block_ci()`: the residual test (default: PLS and a
 random forest with the weighted GCM), the CCI test run in both directions, or your own
 function. A known order of the blocks can be given with `tiers`.
+With no conditioning block, the residual test is replaced by a distance correlation
+permutation test, which also detects nonlinear dependence.
 
 ```r
 fit <- discover_blocks(list(A = A, B = B, C = C), tiers = c(1, 2, 3))

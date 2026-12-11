@@ -218,3 +218,19 @@ Unless noted: nperm = 99, rotation, rejection at p < 0.05.
 - New `R/discover_blocks.R`: `block_ci()` (residual test or CCI in both directions, p = min(1, 2 min(p1, p2)); unconditional residual test on the centred blocks) and `discover_blocks()` (`pcalg::pc` with stable skeleton and majority rule, tests cached, `tiers` for a known order). pcalg added to Suggests. `.wgcm_weights()` now also works with no conditioning column.
 - Checks: full test suite passes; with a d-separation oracle the true CPDAG is found for chain, collider and diamond. One data set of a linear Gaussian diamond (n = 500, 4 columns per block): both `test = "resid"` (35 s) and `"cci"` (47 s) gave the true CPDAG.
 - Not done: simulator with effects between observed blocks, simulation study, comparison with iTOP.
+
+## 2026-12-10 (nonlinear test for empty conditioning sets)
+- `block_ci(test = "resid")` with an empty set now uses a distance correlation permutation test (`.dcor_perm_test()`, base R, standardised columns) instead of the weighted GCM; `args = list(stat0 = "wgcm")` gives the old behaviour.
+- 200 data sets, n = 200, 4 columns per block, alpha 0.05, rejection rates (Gaussian null / skewed null / linear 0.3 / squared). dcor: 0.055 / 0.055 / 1.00 / 0.99. wGCM: 0.055 / 0.025 / 1.00 / 0.05. CCI PLS rotation: 0.04 / 0.04 / 0.77 / 0.02. CCI RF rotation: 0.045 / 0.03 / 0.97 / 0.975. CCI RF permutation: 0.025 / 0.025 / 0.97 / 0.975. Time of the dcor test: 0.1, 0.9, 3.9 s at n = 200, 500, 1000.
+- PC algorithm on squared relations (n = 500, 10 data sets per structure, PLS and RF residual tests): still no correct graph. The marginal tests now reject, but the conditional weighted GCM does not (chain, 3 data sets: p 0.22-0.93 for true edges): for B = f(A^2) + noise, Cov(A, B | Z) = 0. With `args = list(stat = "dcor")` (needs energy) the chain was recovered in 3 of 3.
+- Open: a nonlinear statistic for non-empty sets (level of dcor on residuals not checked here; energy is not in DESCRIPTION).
+
+## 2026-12-11 (distance correlation on residuals, non-empty conditioning set)
+- `inst/benchmarks/resid_dcor_check.R`; results in `simulation_results/resid_dcor_check/`. Part 1: 200 data sets per setting, n = 200 / 500, 4 or 8 columns in Z, PLS and RF residuals, B = 199, alpha 0.05.
+- Level with homoscedastic noise (linear, skewed): dcor about as wGCM (all 0.03-0.09).
+- Noise level depending on Z (null true): dcor rejects 0.70-1.00 with local permutation and about 1.00 with simple permutation; wGCM 0.02-0.06. dcor on residuals is NOT a valid test here.
+- Squared effect of Z on X and Y (null true): ALL statistics reject, also wGCM with RF (0.875-1.00). The regressions apparently do not remove the squared signal (not checked directly).
+- Power for a squared X-Y signal: dcor 0.985-1.00, wGCM 0.04-0.065. Linear signal: all about 1.
+- Part 2, PC with RF (n = 500, 20 data sets per cell), share of correct graphs wGCM / dcor. Linear: chain 0.95/0.95, fork 0.95/0.90, collider 0.90/0.90, diamond 0.70/0.95. Mixed: 0.95/0.95, 0.90/0.80, 0.30/0.75, 0.35/0.55. Squared: 0/1.00, 0/0.50, 0/0.05, 0/0.25. dcor misses no edges. Time per graph: diamond 31-63 s (wGCM), 103-117 s (dcor). These data have homoscedastic noise.
+- Recommendation: keep wGCM as default for non-empty sets. Not decided.
+

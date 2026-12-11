@@ -177,6 +177,25 @@ rmsep <- function(y, yhat) sqrt(mean((y - yhat)^2))
        p_par = .right_tail_p(obs, perms))
 }
 
+# Permutation test of independence between two blocks with the distance correlation
+# (Szekely, Rizzo and Bakirov 2007), on standardised columns. The distance variances do
+# not change when the rows of Y are permuted, so the distance covariance gives the same
+# p-value, and the centred distance matrix of Y is permuted instead of recomputed.
+.dcor_perm_test <- function(X, Y, B) {
+  centred <- function(M) {
+    M <- scale(M)
+    M[!is.finite(M)] <- 0                       # constant columns
+    D <- as.matrix(stats::dist(M))
+    m <- rowMeans(D)
+    D - outer(m, m, "+") + mean(D)
+  }
+  A <- centred(X); Bc <- centred(Y)
+  n <- nrow(A)
+  obs <- sum(A * Bc)
+  perms <- replicate(B, { i <- sample.int(n); sum(A * Bc[i, i]) })
+  (1 + sum(perms >= obs)) / (B + 1)
+}
+
 # ---- weighted generalised covariance measure (multivariate, fixed weights) --------
 # Scheidegger, Hoerrmann and Buehlmann (2022), "The weighted generalised covariance
 # measure", JMLR 23; Appendix A.1 (mWGCM.fix) with the default weights of A.1.1.

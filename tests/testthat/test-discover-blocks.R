@@ -79,6 +79,19 @@ test_that("block_ci gives a symmetric p-value, with and without conditioning blo
   expect_error(block_ci(d, "A", "B", "B"), "different")
 })
 
+test_that("with no conditioning block the residual test detects nonlinear dependence", {
+  set.seed(1)
+  n <- 200
+  A <- matrix(stats::rnorm(2 * n), n)
+  B <- A^2 + matrix(stats::rnorm(2 * n), n)
+  C <- matrix(stats::rnorm(2 * n), n)
+  d <- list(A = A, B = B, C = C)
+  expect_lt(block_ci(d, "A", "B", args = list(B = 199)), 0.05)
+  expect_gt(block_ci(d, "A", "C", args = list(B = 199)), 0.05)
+  expect_gt(block_ci(d, "A", "B", args = list(B = 199, stat0 = "wgcm")), 0.05)  # linear only
+  expect_error(block_ci(d, "A", "B", args = list(stat0 = "abc")))
+})
+
 test_that("discover_blocks recovers a chain from data", {
   skip_if_not_installed("pcalg")
   set.seed(1)

@@ -31,9 +31,12 @@ and returns one p-value. It is the test used by \code{\link[=discover_blocks]{di
 \item \code{test = "resid"} (default): \code{\link[=Block.resid.test]{Block.resid.test()}}. The defaults are those of the
 simulation study: PLS followed by a random forest (\code{method = "RF"}, 500 trees,
 needs grf), the weighted GCM (\code{stat = "wgcm"}, \code{k0 = 3}), \code{nfolds = 5} and
-\code{B = 999}. With an empty \code{S} there is nothing to remove: the same statistic is
-computed on the centred blocks (for \code{"wgcm"} with the constant weight only; for
-the other statistics with a simple permutation of the rows).
+\code{B = 999}. With an empty \code{S} there is nothing to remove, and \code{method} and \code{stat}
+are not used: the two blocks are tested with the distance correlation (Szekely,
+Rizzo and Bakirov 2007) of the standardised columns and \code{B} permutations of the
+rows, which also detects nonlinear dependence. The argument \code{stat0} in \code{args}
+chooses another statistic for this case: \code{"wgcm"}, \code{"rv"} or \code{"cc1"}, which
+only detect linear association.
 \item \code{test = "cci"}: \code{\link[=Block.CCI.test]{Block.CCI.test()}}, by default with \code{method = "PLS"} and
 \code{nperm = 99}. The CCI test is directed (does X improve the prediction of Y?), so
 it is run in both directions and the p-value is \code{min(1, 2 * min(p1, p2))}.
